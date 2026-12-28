@@ -68,7 +68,7 @@ struct AddSourceView: View {
                     }
                 }
 
-                Section {
+                Section(footer: Text("BULK_ADD_TOOLTIP")) {
                     Button(action: handleAdd) {
                         HStack {
                             Spacer()
@@ -88,8 +88,6 @@ struct AddSourceView: View {
                         }
                     }
                     .foregroundColor(Color("AccentColor"))
-                } footer: {
-                    Text("BULK_ADD_TOOLTIP")
                 }
             }
             Spacer()
