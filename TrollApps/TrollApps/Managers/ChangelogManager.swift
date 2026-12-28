@@ -24,7 +24,7 @@ struct ChangelogManagerView<Content: View>: View {
             icon: "arrow.triangle.2.circlepath",
             text: "Güncellemeler ayrı sekmede",
             subtext: "Güncellemeler artık Gözat listesinden ayrı, ilk açılışta gösterilen kendi alt sekmesinde.",
-            color: Color.indigo
+            color: Color("AccentColor")
         ),
         ListItem(
             icon: "eye.slash",

@@ -163,7 +163,8 @@ struct SourcesView: View {
             if url.absoluteString.hasPrefix("trollapps://add?url=") {
                 if let repoURL = url.queryParameters?["url"], !repoURL.isEmpty {
                     let urls = parseSourceURLs(from: repoURL)
-                    let newUrls = urls.filter { !repoManager.RepoList.map({ $0.lowercased() }).contains($0.lowercased()) }
+                    let existing = Set(repoManager.RepoList.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
+                    let newUrls = urls.filter { !existing.contains($0.lowercased()) }
                     if urls.isEmpty {
                         alertManager.showAlert(
                             title: Text(LocalizedStringKey("NO_VALID_SOURCES")),
