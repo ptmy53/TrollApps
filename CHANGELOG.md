@@ -5,6 +5,7 @@
 - Güncellemeler sekmesinde aynı isimli uygulama tek satır sayılır/gösterilir (en yüksek sürüm).
 - "Appstore Güncellemeler" bölümü: App Store veya repo sürümü kurulu sürümden yeni olan App Store uygulamaları burada listelenir, "Uygulamalar → App Store Uygulamaları"ndan çıkarılır.
 - Sürüm karşılaştırması düzeltildi: eşit sürümlerde (2.11 = 2.11, 1.0 = 1.0.0) GÜNCELLE aktif olmaz.
+- Uygulama ikonu mavi-yeşil (turkuaz-mavi gradyan) yapıldı.
 
 ### 🇬🇧 English
 - Updates tab shows/counts same-named apps once (highest version kept).

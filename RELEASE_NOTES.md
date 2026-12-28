@@ -16,6 +16,7 @@
 - **Eşit sürümlerde GÜNCELLE aktif olmuyor.** Sürüm karşılaştırması düzeltildi
   (`2.11` = `2.11`, `1.0` = `1.0.0`); App Store sürümü ile kurulu TrollStore
   sürümü aynıysa GÜNCELLE düğmesi görünmez/pasif kalır.
+- **Uygulama ikonu mavi-yeşil** (turkuaz-mavi gradyan) olarak yenilendi.
 - IPA: `TrollApps-2.11.ipa`, ekran adı "TrollApps 2.11".
 
 ### Kurulum
@@ -38,6 +39,7 @@
 - **No UPDATE button for equal versions.** Version comparison fixed
   (`2.11` = `2.11`, `1.0` = `1.0.0`); when the App Store version equals the
   installed TrollStore version, UPDATE stays inactive.
+- **App icon recolored** to a blue-green (teal-blue) gradient.
 - IPA: `TrollApps-2.11.ipa`, display name "TrollApps 2.11".
 
 ### Install
