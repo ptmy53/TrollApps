@@ -73,25 +73,34 @@ func parseSourceURLs(from text: String) -> [String] {
     return result
 }
 
+// Surum 1, surum 2'den BUYUKSE true doner. Esit surumlerde (ornek: "2.10" ve
+// "2.10", "1.0" ve "1.0.0") false doner; boylece esit surumlerde guncelleme
+// dugmesi aktif olmaz.
 func compareVersions(_ version1: String, _ version2: String) -> Bool {
-    let components1 = version1.components(separatedBy: CharacterSet(charactersIn: "."))
-    let components2 = version2.components(separatedBy: CharacterSet(charactersIn: "."))
+    let components1 = version1.trimmingCharacters(in: .whitespacesAndNewlines)
+        .components(separatedBy: CharacterSet(charactersIn: "."))
+    let components2 = version2.trimmingCharacters(in: .whitespacesAndNewlines)
+        .components(separatedBy: CharacterSet(charactersIn: "."))
+    let count = max(components1.count, components2.count)
     
-    for (component1, component2) in zip(components1, components2) {
-        if let number1 = Int(component1), let number2 = Int(component2) {
+    for index in 0..<count {
+        let raw1 = index < components1.count ? components1[index] : "0"
+        let raw2 = index < components2.count ? components2[index] : "0"
+        if let number1 = Int(raw1), let number2 = Int(raw2) {
             if number1 != number2 {
                 return number1 > number2
             }
         } else {
-            if component1 < component2 {
-                return false
-            } else if component1 > component2 {
-                return true
+            let trimmed1 = raw1.trimmingCharacters(in: .whitespaces)
+            let trimmed2 = raw2.trimmingCharacters(in: .whitespaces)
+            if trimmed1 != trimmed2 {
+                return trimmed1 > trimmed2
             }
         }
     }
     
-    return components1.count >= components2.count
+    // Esit surumler: daha buyuk degil.
+    return false
 }
 
 // Cihazin su an calistigi iOS surumunu "major.minor.patch" biciminde dondurur.
@@ -126,16 +135,20 @@ func isVersionCompatible(minOSVersion: String?, maxOSVersion: String?, deviceVer
 
     let componentCount = [minVersion, maxVersion, device].reduce(3) { max($0, $1.components(separatedBy: CharacterSet(charactersIn: ".")).count) }
 
-    // Cihaz surumu min'den kucuk olmamali.
+    // Cihaz surumu min'den kucuk olmamali (esitlik uyumludur).
     if !minVersion.isEmpty {
-        if !compareVersions(paddedVersion(device, componentCount: componentCount), paddedVersion(minVersion, componentCount: componentCount)) {
+        let devicePadded = paddedVersion(device, componentCount: componentCount)
+        let minPadded = paddedVersion(minVersion, componentCount: componentCount)
+        if !(devicePadded == minPadded || compareVersions(devicePadded, minPadded)) {
             return false
         }
     }
 
-    // Max varsa cihaz surumu max'i asmamali.
+    // Max varsa cihaz surumu max'i asmamali (esitlik uyumludur).
     if !maxVersion.isEmpty {
-        if !compareVersions(paddedVersion(maxVersion, componentCount: componentCount), paddedVersion(device, componentCount: componentCount)) {
+        let devicePadded = paddedVersion(device, componentCount: componentCount)
+        let maxPadded = paddedVersion(maxVersion, componentCount: componentCount)
+        if !(devicePadded == maxPadded || compareVersions(maxPadded, devicePadded)) {
             return false
         }
     }

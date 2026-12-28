@@ -43,39 +43,104 @@ struct AppListView: View {
     }
 }
 
-// MARK: - Surum limiti filtresi
-// Guncellemeler listesinde ayni uygulamanin kac farkli surumu gosterilecegi.
-enum UpdateVersionLimit: Int, CaseIterable, Identifiable {
-    case two = 2
-    case five = 5
-    case ten = 10
-    case all = 0
+// App Store'dan yuklenmis bir uygulamanin guncelleme satiri: ya repoda daha
+// yeni surumu var ya da App Store'da daha yeni surumu var.
+struct StoreUpdateRow: Identifiable {
+    let app: BundledApp
+    let repoApp: Application?
+    let latestVersion: String
+    let trackViewUrl: String?
+    var id: String { app.id }
+}
 
-    var id: Int { rawValue }
+struct StoreUpdateRowView: View {
+    let row: StoreUpdateRow
+    @EnvironmentObject private var repoManager: RepositoryManager
+    @Environment(\.openURL) private var openURL
 
-    var titleKey: String {
-        switch self {
-        case .two: return "LAST_2_VERSIONS"
-        case .five: return "LAST_5_VERSIONS"
-        case .ten: return "LAST_10_VERSIONS"
-        case .all: return "ALL_VERSIONS"
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(uiImage: row.app.icon)
+                .resizable()
+                .frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .stroke(Color.primary.opacity(0.07), lineWidth: 0.5)
+                )
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(row.app.name)
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                HStack(spacing: 3) {
+                    Image(systemName: row.repoApp != nil ? "shippingbox.fill" : "bag.fill")
+                        .font(.system(size: 9))
+                    Text(row.repoApp.map { repoManager.repoName(for: $0) } ?? NSLocalizedString("APP_STORE", comment: ""))
+                        .font(.caption2.weight(.medium))
+                        .lineLimit(1)
+                }
+                .foregroundColor(Color("AccentColor"))
+                HStack(spacing: 4) {
+                    Text(row.app.version)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundColor(.secondary)
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.secondary)
+                    Text(row.latestVersion)
+                        .font(.caption2.weight(.bold))
+                        .foregroundColor(Color("AccentColor"))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color("AccentColor").opacity(0.12)))
+                }
+            }
+            Spacer(minLength: 6)
+
+            if let repoApp = row.repoApp {
+                DynamicInstallButton(
+                    appDetails: repoApp,
+                    selectedVersionIndex: compatibleVersionIndex(repoApp.versions, appMinOSVersion: repoApp.minOSVersion, appMaxOSVersion: repoApp.maxOSVersion) ?? 0,
+                    buttonStyle: "Main"
+                )
+            } else if let urlString = row.trackViewUrl, let url = URL(string: urlString) {
+                Button("UPDATE") {
+                    openURL(url)
+                }
+                .buttonStyle(AppStoreStyle(type: "blue", dissabled: false))
+            } else {
+                Button("UPDATE") {}
+                    .buttonStyle(AppStoreStyle(type: "blue", dissabled: true))
+                    .disabled(true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.init(top: 11, leading: 12, bottom: 11, trailing: 12))
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(UIColor.secondarySystemGroupedBackground))
+        )
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .listRowBackground(Color.clear)
     }
 }
 
 // MARK: - Ayri "Guncellemeler" alt sekmesi
 // Uygulama ilk acildiginda bu sekme acilir. Guncellemeler Gozat listesinden
 // ayrilmistir. Iki bolum vardir: TrollStore guncellemeleri ve App Store'dan
-// yuklenmis olup repolarda daha yeni surumu bulunan uygulamalar.
+// yuklenmis olup repoda veya App Store'da daha yeni surumu bulunan uygulamalar.
 struct UpdatesView: View {
     @EnvironmentObject var repoManager: RepositoryManager
     @ObservedObject private var hiddenApps = HiddenAppsManager.shared
+    @ObservedObject private var storeChecker = AppStoreUpdateChecker.shared
     @State private var searchText = ""
     @State private var showHiddenApps = false
     @State private var isRefreshing = false
     @State private var trollApps: [Application] = []
-    @State private var appStoreApps: [Application] = []
-    @State private var versionLimit: UpdateVersionLimit = .two
+    @State private var storeRows: [StoreUpdateRow] = []
 
     var body: some View {
         NavigationView {
@@ -112,10 +177,18 @@ struct UpdatesView: View {
             .sheet(isPresented: $showHiddenApps) {
                 HiddenAppsView()
             }
-            .onAppear { recompute() }
+            .onAppear {
+                recompute()
+                refreshStoreInfo()
+            }
             .onChange(of: searchText) { _ in recompute() }
             .onChange(of: repoManager.trollStoreUpdateApps) { _ in recompute() }
             .onChange(of: repoManager.appStoreUpdateApps) { _ in recompute() }
+            .onChange(of: repoManager.InstalledApps) { _ in
+                refreshStoreInfo()
+                recompute()
+            }
+            .onChange(of: storeChecker.infos) { _ in recompute() }
             .onChange(of: hiddenApps.entries) { _ in recompute() }
         }
         .navigationViewStyle(.stack)
@@ -136,7 +209,7 @@ struct UpdatesView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("UPDATES_TAB")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
-                    Text(String(format: NSLocalizedString("UPDATES_COUNT %d", comment: ""), trollApps.count + appStoreApps.count))
+                    Text(String(format: NSLocalizedString("UPDATES_COUNT %d", comment: ""), trollApps.count + storeRows.count))
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -146,27 +219,9 @@ struct UpdatesView: View {
                         .scaleEffect(0.8)
                 }
             }
-
-            HStack(spacing: 8) {
-                Image(systemName: "line.3.horizontal.decrease.circle")
-                    .foregroundColor(Color("AccentColor"))
-                Text("VERSION_FILTER_TITLE")
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(.secondary)
-                Spacer()
-                Picker("", selection: $versionLimit) {
-                    ForEach(UpdateVersionLimit.allCases) { limit in
-                        Text(LocalizedStringKey(limit.titleKey)).tag(limit)
-                    }
-                }
-                .pickerStyle(MenuPickerStyle())
-                .accentColor(Color("AccentColor"))
-            }
-            // Filtre degisince listeyi yeniden uygula.
-            .onChange(of: versionLimit) { _ in recompute() }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
         .background(Color(UIColor.secondarySystemGroupedBackground))
     }
 
@@ -187,13 +242,11 @@ struct UpdatesView: View {
             }
 
             Section(header: sectionHeader("APPSTORE_UPDATES")) {
-                if appStoreApps.isEmpty {
+                if storeRows.isEmpty {
                     emptyRow("NO_APPSTORE_UPDATES")
                 } else {
-                    ForEach(appStoreApps, id: \.self) { app in
-                        AppCell(app: app,
-                                showFullMode: false,
-                                repoName: repoManager.repoName(for: app))
+                    ForEach(storeRows) { row in
+                        StoreUpdateRowView(row: row)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     }
@@ -224,43 +277,95 @@ struct UpdatesView: View {
     }
 
     // Guncelleme listesi RepoManager'da bir kez hesaplanir; burada gizliler
-    // cikarilir, arama uygulanir ve ayni uygulamanin yalnizca secilen sayida
-    // (varsayilan son 2) surumu gosterilir.
+    // cikarilir, arama uygulanir ve ayni isimli uygulama TEK satir olarak
+    // gosterilir (en yuksek surum secilir). Boylece "X guncelleme" sayaci da
+    // ayni uygulamayi birden fazla saymaz.
     private func recompute() {
         let visibleTroll = repoManager.trollStoreUpdateApps.filter {
             !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier)
         }
-        let visibleStore = repoManager.appStoreUpdateApps.filter {
-            !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier)
-        }
-        trollApps = applyFilters(visibleTroll)
-        appStoreApps = applyFilters(visibleStore)
+        trollApps = dedupeByName(applySearch(visibleTroll))
+        storeRows = computeStoreRows()
     }
 
-    private func applyFilters(_ apps: [Application]) -> [Application] {
-        let searched: [Application]
-        if searchText.isEmpty {
-            searched = apps
-        } else {
-            searched = apps.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
-        }
-        guard versionLimit != .all else { return searched }
+    private func applySearch(_ apps: [Application]) -> [Application] {
+        guard !searchText.isEmpty else { return apps }
+        return apps.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    }
 
-        // Ayni uygulamanin (bundle id) surumlerini yeniden eskiye sirala ve
-        // yalnizca en ustteki N tanesini tut.
-        var grouped: [String: [Application]] = [:]
-        for app in searched {
-            let key = (app.bundleIdentifier ?? app.name).lowercased()
-            grouped[key, default: []].append(app)
-        }
-        var result: [Application] = []
-        for (_, group) in grouped {
-            let sorted = group.sorted { a, b in
-                compareVersions(a.version ?? "", b.version ?? "")
+    // Ayni isimli uygulamalardan yalnizca en yuksek surumlu olani tutar.
+    private func dedupeByName(_ apps: [Application]) -> [Application] {
+        var best: [String: Application] = [:]
+        for app in apps {
+            let key = app.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if let existing = best[key] {
+                if compareVersions(app.version ?? "", existing.version ?? "") {
+                    best[key] = app
+                }
+            } else {
+                best[key] = app
             }
-            result.append(contentsOf: sorted.prefix(versionLimit.rawValue))
         }
-        return result.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        return best.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    // App Store'dan yuklu uygulamalardan repoda veya App Store'da daha yeni
+    // surumu olanlari bulur. Bunlar Uygulamalar sekmesi yerine burada gosterilir.
+    private func computeStoreRows() -> [StoreUpdateRow] {
+        var repoBest: [String: Application] = [:]
+        for app in repoManager.appStoreUpdateApps {
+            guard let id = app.bundleIdentifier else { continue }
+            if let existing = repoBest[id] {
+                if compareVersions(app.version ?? "", existing.version ?? "") { repoBest[id] = app }
+            } else {
+                repoBest[id] = app
+            }
+        }
+
+        var rows: [StoreUpdateRow] = []
+        for installed in repoManager.InstalledApps where installed.isUserApp && !installed.isTrollStore {
+            if hiddenApps.isHidden(installed.name, bundleId: installed.id) { continue }
+            if !searchText.isEmpty && !installed.name.localizedCaseInsensitiveContains(searchText) { continue }
+
+            let repoApp = repoBest[installed.id]
+            let repoVersion = repoApp?.version ?? ""
+            let info = storeChecker.infos[installed.id]
+            let storeVersion = (info?.version.isEmpty == false && info?.version != "?") ? (info?.version ?? "") : ""
+
+            let repoNewer = !repoVersion.isEmpty && compareVersions(repoVersion, installed.version)
+            let storeNewer = !storeVersion.isEmpty && compareVersions(storeVersion, installed.version)
+            guard repoNewer || storeNewer else { continue }
+
+            let latest: String
+            if repoNewer && storeNewer {
+                latest = compareVersions(repoVersion, storeVersion) ? repoVersion : storeVersion
+            } else {
+                latest = repoNewer ? repoVersion : storeVersion
+            }
+            rows.append(StoreUpdateRow(app: installed,
+                                       repoApp: repoNewer ? repoApp : nil,
+                                       latestVersion: latest,
+                                       trackViewUrl: info?.trackViewUrl))
+        }
+        // Ayni isimli kopyalar tek satir.
+        var seenNames = Set<String>()
+        let unique = rows.filter { row in
+            let key = row.app.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if seenNames.contains(key) { return false }
+            seenNames.insert(key)
+            return true
+        }
+        return unique.sorted { $0.app.name.localizedCaseInsensitiveCompare($1.app.name) == .orderedAscending }
+    }
+
+    // App Store surumlerini arka planda sorgula.
+    private func refreshStoreInfo() {
+        let ids = repoManager.InstalledApps
+            .filter { $0.isUserApp && !$0.isTrollStore }
+            .map { $0.id }
+        if !ids.isEmpty {
+            storeChecker.refresh(bundleIDs: ids)
+        }
     }
 
     private func refreshNow() {

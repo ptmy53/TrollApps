@@ -228,3 +228,4 @@
 "QUEUED" = "SIRADA";
 "ERROR_MOVING_IPA_FILE" = "IPA dosyası taşınamadı";
 "SKIP_INSTALL_PROMPT" = "Kurulum Onayını Atla";
+"APP_STORE" = "App Store";

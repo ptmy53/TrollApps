@@ -22,11 +22,19 @@ struct AppsView: View {
     }
 
     // App Store'dan yuklenmis (veya diger) kullanici uygulamalari.
-    // Repolarda daha yeni surumu olanlar (appStoreUpdateApps) burada degil,
+    // Repoda veya App Store'da daha yeni surumu olanlar burada degil,
     // Guncellemeler sekmesindeki "Appstore Guncellemeler" bolumunde gosterilir.
     private var appStoreApps: [BundledApp] {
         let repoUpdateIds = Set(repoManager.appStoreUpdateApps.compactMap { $0.bundleIdentifier })
-        return filtered(userApps.filter { !$0.isTrollStore && !repoUpdateIds.contains($0.id) }
+        // App Store'da daha yeni surumu olan uygulamalar.
+        var storeUpdateIds = Set<String>()
+        for (bundleId, info) in storeChecker.infos {
+            guard !info.version.isEmpty, info.version != "?", let installed = repoManager.InstalledApps.first(where: { $0.id == bundleId }) else { continue }
+            if compareVersions(info.version, installed.version) {
+                storeUpdateIds.insert(bundleId)
+            }
+        }
+        return filtered(userApps.filter { !$0.isTrollStore && !repoUpdateIds.contains($0.id) && !storeUpdateIds.contains($0.id) }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
     }
 

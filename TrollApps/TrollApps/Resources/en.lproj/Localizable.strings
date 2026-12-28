@@ -221,3 +221,4 @@
 "QUEUED" = "QUEUED";
 "ERROR_MOVING_IPA_FILE" = "Failed to move IPA file";
 "SKIP_INSTALL_PROMPT" = "Skip Install Prompt";
+"APP_STORE" = "App Store";
