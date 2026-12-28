@@ -22,13 +22,11 @@ struct NavView: View {
                     .tabItem { Label("UPDATES_TAB", systemImage: "arrow.triangle.2.circlepath") }
                 QueueManagerView(content: FeaturedView()).tag(1)
                     .tabItem { Label("FEATURED", systemImage: "star.fill") }
-                QueueManagerView(content: NewsView()).tag(2)
-                    .tabItem { Label("WHATS_NEW", systemImage: "newspaper.fill") }
+                QueueManagerView(content: SourcesView()).tag(2)
+                    .tabItem { Label("REPOS", systemImage: "shippingbox.fill") }
                 QueueManagerView(content: BrowseView()).tag(3)
                     .tabItem { Label("BROWSE", systemImage: "magnifyingglass") }
-                QueueManagerView(content: SourcesView()).tag(4)
-                    .tabItem { Label("REPOS", systemImage: "shippingbox.fill") }
-                QueueManagerView(content: AppsView()).tag(5)
+                QueueManagerView(content: AppsView()).tag(4)
                     .tabItem { Label("APPS", systemImage: "app.fill") }
             }
             .introspect(.tabView, on: .iOS(.v14, .v15, .v16, .v17)) { tabView in
@@ -44,7 +42,7 @@ struct NavView: View {
         }
         .onOpenURL { _ in
             // Kaynak ekleme baglantisi: Kaynaklar sekmesini ac.
-            selectedTab = 4
+            selectedTab = 2
         }
         // Surekli 0.1 blur tum ekrani her karede yeniden cizdirip donmaya
         // yol aciyordu; yalnizca uyari acikken bulaniklik uygulanir.

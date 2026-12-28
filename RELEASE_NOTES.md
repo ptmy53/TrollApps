@@ -1,8 +1,14 @@
-# TrollApps 2.7
+# TrollApps 2.8
 
 ## English
 
-### What's new in 2.7
+### What's new in 2.8
+
+- **Bottom tab bar simplified.** The **What's New** tab was removed and
+  **Repos (Sources)** now sits in its place. Order: Updates, Featured, Repos,
+  Browse, Apps. (What's New feed code is kept, just no longer in the tab bar.)
+
+### Included from 2.7
 
 - **Dedicated Updates tab.** Updates are no longer mixed into Browse. A separate
   **Updates** bottom tab shows only compatible updates, and it is the tab opened
@@ -37,7 +43,14 @@
 
 ## Türkçe
 
-### 2.7'de yenilikler
+### 2.8'de yenilikler
+
+- **Alt sekme çubuğu sadeleştirildi.** **Yenilikler** sekmesi kaldırıldı ve
+  yerine **Kaynaklar** konuldu. Sıra: Güncellemeler, Öne Çıkanlar, Kaynaklar,
+  Gözat, Uygulamalar. (Yenilikler akışı kodu duruyor, sadece sekme çubuğunda
+  görünmüyor.)
+
+### 2.7'den dahil olanlar
 
 - **Ayrı Güncellemeler sekmesi.** Güncellemeler artık Gözat listesine karışmıyor;
   yalnızca uyumlu güncellemeleri gösteren kendi alt sekmesinde ve uygulama
