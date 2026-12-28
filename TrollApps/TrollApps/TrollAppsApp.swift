@@ -43,12 +43,16 @@ struct TrollAppsApp: App {
                             .zIndex(3)
                     }
             )
-            .environment(\.locale, .init(identifier: userSettings.lang))
+            .environment(\.locale, .init(identifier: userSettings.lang.isEmpty ? "tr" : userSettings.lang))
             .environmentObject(repoManager)
             .environmentObject(alertManager)
             .environmentObject(queueManager)
             .environmentObject(userSettings)
             .onAppear {
+                // Varsayilan dil Turkce; kullanici ayarlardan degistirebilir.
+                if userSettings.lang.isEmpty {
+                    userSettings.lang = "tr"
+                }
                 if !repoManager.hasFetchedRepos {
                     repoManager.fetchRepos()
                 }

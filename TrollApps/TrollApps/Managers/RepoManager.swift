@@ -140,6 +140,15 @@ class RepositoryManager: ObservableObject {
     @Published private(set) var allApps: [Application] = []
     // Guncellemesi olan uygulamalar tek yerde, veri degisince bir kez hesaplanir.
     @Published private(set) var updateApps: [Application] = []
+    // TrollStore ile yonetilen (TrollStore uygulamalari) guncellemeler.
+    @Published private(set) var trollStoreUpdateApps: [Application] = []
+    // App Store'dan yuklenmis ama repoda daha yeni surumu olan uygulamalar.
+    @Published private(set) var appStoreUpdateApps: [Application] = []
+    // Uygulama kimligi -> geldigi kaynak adi (guncelleme ekraninda gosterilir).
+    private(set) var repoNameByAppId: [UUID: String] = [:]
+    func repoName(for app: Application) -> String {
+        return repoNameByAppId[app.id] ?? ""
+    }
     // Kurulu uygulamalar arka planda yuklenir; acilis aninda ana is parcacigini bloklamaz.
     @Published var InstalledApps: [BundledApp] = [] {
         didSet {
@@ -180,13 +189,17 @@ class RepositoryManager: ObservableObject {
     private func rebuildAllApps() {
         var seen = Set<UUID>()
         var flat: [Application] = []
+        var names: [UUID: String] = [:]
         flat.reserveCapacity(ReposData.reduce(0) { $0 + $1.data.apps.count })
         for repo in ReposData {
+            let repoName = repo.data.name ?? "UNNAMED_REPO"
             for app in repo.data.apps where !seen.contains(app.id) {
                 seen.insert(app.id)
                 flat.append(app)
+                names[app.id] = repoName
             }
         }
+        repoNameByAppId = names
         allApps = flat
         recomputeUpdates()
     }
@@ -194,9 +207,20 @@ class RepositoryManager: ObservableObject {
     // Guncellemesi olan uygulamalari tek seferde hesaplar; ekranlar her cizimde
     // binlerce uygulama icin yeniden hesaplama yapmaz.
     private func recomputeUpdates() {
-        updateApps = allApps
+        let updates = allApps
             .filter { isUpdateAvailable($0) }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        updateApps = updates
+        // App Store'dan yuklenmis (TrollStore ile yonetilmeyen) uygulamalarin
+        // repolarda daha yeni surumu varsa ayri listeye alinir.
+        appStoreUpdateApps = updates.filter { app in
+            guard let id = app.bundleIdentifier else { return false }
+            return IsAppInstalled(id) && !IsTrollStoreManaged(id)
+        }
+        trollStoreUpdateApps = updates.filter { app in
+            guard let id = app.bundleIdentifier else { return false }
+            return IsAppInstalled(id) && IsTrollStoreManaged(id)
+        }
     }
     
     // Kurulu uygulama listesini arka planda okur ve ana is parcaciginda yayinlar.

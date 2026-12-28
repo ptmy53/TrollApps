@@ -43,55 +43,52 @@ struct AppListView: View {
     }
 }
 
+// MARK: - Surum limiti filtresi
+// Guncellemeler listesinde ayni uygulamanin kac farkli surumu gosterilecegi.
+enum UpdateVersionLimit: Int, CaseIterable, Identifiable {
+    case two = 2
+    case five = 5
+    case ten = 10
+    case all = 0
+
+    var id: Int { rawValue }
+
+    var titleKey: String {
+        switch self {
+        case .two: return "LAST_2_VERSIONS"
+        case .five: return "LAST_5_VERSIONS"
+        case .ten: return "LAST_10_VERSIONS"
+        case .all: return "ALL_VERSIONS"
+        }
+    }
+}
+
 // MARK: - Ayri "Guncellemeler" alt sekmesi
-// Uygulama ilk acildiginda bu sekme acilir. Guncellemeler artik Gozat
-// listesinden ayrilmis, kendi sekmesinde gosterilir.
+// Uygulama ilk acildiginda bu sekme acilir. Guncellemeler Gozat listesinden
+// ayrilmistir. Iki bolum vardir: TrollStore guncellemeleri ve App Store'dan
+// yuklenmis olup repolarda daha yeni surumu bulunan uygulamalar.
 struct UpdatesView: View {
     @EnvironmentObject var repoManager: RepositoryManager
     @ObservedObject private var hiddenApps = HiddenAppsManager.shared
     @State private var searchText = ""
-    @State private var showFullMode = false
     @State private var showHiddenApps = false
     @State private var isRefreshing = false
-    @State private var updateApps: [Application] = []
+    @State private var trollApps: [Application] = []
+    @State private var appStoreApps: [Application] = []
+    @State private var versionLimit: UpdateVersionLimit = .two
 
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
-                // Ust ozet karti: kac guncelleme oldugu tek bakista gorunur.
-                HStack(spacing: 10) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color("AccentColor").opacity(0.16))
-                            .frame(width: 40, height: 40)
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(Color("AccentColor"))
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("UPDATES_TAB")
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
-                        Text(String(format: NSLocalizedString("UPDATES_COUNT %d", comment: ""), updateApps.count))
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    if !repoManager.hasFinishedFetchingRepos {
-                        ProgressView()
-                            .scaleEffect(0.8)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(Color(UIColor.secondarySystemGroupedBackground))
+                headerCard
 
                 if #available(iOS 15.0, *) {
-                    AppListView(apps: filteredApps, showFullMode: showFullMode, emptyText: "NO_UPDATES")
+                    updatesList
                         .searchable(text: $searchText, prompt: Text("SEARCH"))
                         .refreshable { await performRefresh() }
                 } else {
                     SearchBar(searchText: $searchText)
-                    AppListView(apps: filteredApps, showFullMode: showFullMode, emptyText: "NO_UPDATES")
+                    updatesList
                 }
             }
             .navigationTitle("UPDATES_TAB")
@@ -100,9 +97,6 @@ struct UpdatesView: View {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     NavigationLink(destination: SettingsView()) {
                         Image(systemName: "slider.horizontal.3")
-                    }
-                    Button(action: { showFullMode.toggle() }) {
-                        Image(systemName: showFullMode ? "info.circle.fill" : "info.circle")
                     }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -119,23 +113,154 @@ struct UpdatesView: View {
                 HiddenAppsView()
             }
             .onAppear { recompute() }
-            .onChange(of: repoManager.updateApps) { _ in recompute() }
+            .onChange(of: searchText) { _ in recompute() }
+            .onChange(of: repoManager.trollStoreUpdateApps) { _ in recompute() }
+            .onChange(of: repoManager.appStoreUpdateApps) { _ in recompute() }
             .onChange(of: hiddenApps.entries) { _ in recompute() }
         }
         .navigationViewStyle(.stack)
     }
 
-    private var filteredApps: [Application] {
-        guard !searchText.isEmpty else { return updateApps }
-        return updateApps.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    // Ust ozet karti + surum filtresi.
+    private var headerCard: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color("AccentColor").opacity(0.16))
+                        .frame(width: 40, height: 40)
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(Color("AccentColor"))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("UPDATES_TAB")
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                    Text(String(format: NSLocalizedString("UPDATES_COUNT %d", comment: ""), trollApps.count + appStoreApps.count))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                if !repoManager.hasFinishedFetchingRepos {
+                    ProgressView()
+                        .scaleEffect(0.8)
+                }
+            }
+
+            HStack(spacing: 8) {
+                Image(systemName: "line.3.horizontal.decrease.circle")
+                    .foregroundColor(Color("AccentColor"))
+                Text("VERSION_FILTER_TITLE")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Picker("", selection: $versionLimit) {
+                    ForEach(UpdateVersionLimit.allCases) { limit in
+                        Text(LocalizedStringKey(limit.titleKey)).tag(limit)
+                    }
+                }
+                .pickerStyle(MenuPickerStyle())
+                .accentColor(Color("AccentColor"))
+            }
+            // Filtre degisince listeyi yeniden uygula.
+            .onChange(of: versionLimit) { _ in recompute() }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color(UIColor.secondarySystemGroupedBackground))
     }
 
-    // Guncelleme listesi RepoManager'da bir kez hesaplanir; burada yalnizca
-    // gizlenenler cikarilir (O(1) kontrol).
+    private var updatesList: some View {
+        List {
+            Section(header: sectionHeader("UPDATES_TAB")) {
+                if trollApps.isEmpty {
+                    emptyRow("NO_UPDATES")
+                } else {
+                    ForEach(trollApps, id: \.self) { app in
+                        AppCell(app: app,
+                                showFullMode: false,
+                                repoName: repoManager.repoName(for: app))
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                }
+            }
+
+            Section(header: sectionHeader("APPSTORE_UPDATES")) {
+                if appStoreApps.isEmpty {
+                    emptyRow("NO_APPSTORE_UPDATES")
+                } else {
+                    ForEach(appStoreApps, id: \.self) { app in
+                        AppCell(app: app,
+                                showFullMode: false,
+                                repoName: repoManager.repoName(for: app))
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                }
+            }
+        }
+        .listStyle(PlainListStyle())
+        .background(Color(UIColor.systemGroupedBackground))
+    }
+
+    private func sectionHeader(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .font(.system(size: 14, weight: .bold, design: .rounded))
+            .textCase(nil)
+            .foregroundColor(Color("AccentColor"))
+    }
+
+    private func emptyRow(_ key: LocalizedStringKey) -> some View {
+        HStack {
+            Spacer()
+            Text(key)
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .padding(.vertical, 14)
+            Spacer()
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    // Guncelleme listesi RepoManager'da bir kez hesaplanir; burada gizliler
+    // cikarilir, arama uygulanir ve ayni uygulamanin yalnizca secilen sayida
+    // (varsayilan son 2) surumu gosterilir.
     private func recompute() {
-        updateApps = repoManager.updateApps.filter {
+        let visibleTroll = repoManager.trollStoreUpdateApps.filter {
             !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier)
         }
+        let visibleStore = repoManager.appStoreUpdateApps.filter {
+            !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier)
+        }
+        trollApps = applyFilters(visibleTroll)
+        appStoreApps = applyFilters(visibleStore)
+    }
+
+    private func applyFilters(_ apps: [Application]) -> [Application] {
+        let searched: [Application]
+        if searchText.isEmpty {
+            searched = apps
+        } else {
+            searched = apps.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        }
+        guard versionLimit != .all else { return searched }
+
+        // Ayni uygulamanin (bundle id) surumlerini yeniden eskiye sirala ve
+        // yalnizca en ustteki N tanesini tut.
+        var grouped: [String: [Application]] = [:]
+        for app in searched {
+            let key = (app.bundleIdentifier ?? app.name).lowercased()
+            grouped[key, default: []].append(app)
+        }
+        var result: [Application] = []
+        for (_, group) in grouped {
+            let sorted = group.sorted { a, b in
+                compareVersions(a.version ?? "", b.version ?? "")
+            }
+            result.append(contentsOf: sorted.prefix(versionLimit.rawValue))
+        }
+        return result.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     private func refreshNow() {
@@ -181,11 +306,6 @@ struct BrowseView: View {
             .navigationTitle("BROWSE")
             .navigationViewStyle(.stack)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    Button(action: { showFullMode.toggle() }) {
-                        Image(systemName: showFullMode ? "info.circle.fill" : "info.circle")
-                    }
-                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button(action: { showHiddenApps = true }) {
                         Image(systemName: "eye.slash")

@@ -19,30 +19,37 @@ struct ChangelogManagerView<Content: View>: View {
     @State private var bottomSheetPosition: BottomSheetPosition = .hidden
     @Environment(\.openURL) var openURL
 
+    // Yenilikler: once Turkce, sonra Ingilizce.
     var whatsNewItems: [ListItem] = [
         ListItem(
-            icon: "arrow.triangle.2.circlepath",
-            text: "Güncellemeler ayrı sekmede",
-            subtext: "Güncellemeler artık Gözat listesinden ayrı, ilk açılışta gösterilen kendi alt sekmesinde.",
+            icon: "text.book.closed.fill",
+            text: "Tam Türkçe arayüz",
+            subtext: "Tüm ekranlar, uyarılar, kuyruk ve ayarlar eksiksiz Türkçeye çevrildi.\nFull Turkish interface across every screen, alert, queue and setting.",
             color: Color("AccentColor")
         ),
         ListItem(
-            icon: "eye.slash",
-            text: "Gizleme artık güvenilir",
-            subtext: "Gizlenen uygulamalar tüm listelerde, aramada ve güncellemelerde kalıcı olarak gizlenir.",
-            color: Color.purple
-        ),
-        ListItem(
-            icon: "square.and.arrow.down.on.square",
-            text: "Toplu kaynak içe aktarma",
-            subtext: "20+ kaynağı tek seferde yapıştırın, onaylayın; her biri ayrı ayrı eklenir. Metin olarak dışa/içe aktarma desteklenir.",
+            icon: "arrow.triangle.2.circlepath",
+            text: "Güncellemeler: son 2 sürüm + filtre",
+            subtext: "Güncellemelerde her uygulamanın yalnızca son 2 sürümü görünür; üstteki filtreden son 5, son 10 veya tüm sürümler seçilebilir. Kaynak adı uygulama isminin altında yazar.\nUpdates show only the latest 2 versions per app by default, with a top filter for latest 5, latest 10 or all versions. Repo name appears under the app name.",
             color: Color.blue
         ),
         ListItem(
-            icon: "bolt.fill",
-            text: "Daha hızlı ve modern",
-            subtext: "Arka plan tarama, önbellek ve yeni arayüz ile donmalar azaltıldı. Kaydırarak silme kaldırıldı.",
+            icon: "bag.fill",
+            text: "Appstore Güncellemeler bölümü",
+            subtext: "App Store'dan yüklü uygulamalar repolardaki sürümlerle karşılaştırılır; repoda daha yeni sürüm varsa \"Appstore Güncellemeler\" bölümünde listelenir.\nApp Store apps are compared with repo versions; newer repo builds appear under \"Appstore Updates\".",
+            color: Color.purple
+        ),
+        ListItem(
+            icon: "lock.open.fill",
+            text: "iOS sürüm kısıtlamasını yok say",
+            subtext: "Ayarlardan \"iOS Sürüm Kısıtlamasını Yok Say\" açılarak Encore Lite ile iOS 27 uygulamaları iOS 16'ya kurulabilir.\nEnable \"Ignore iOS Version Restrictions\" in Settings to install iOS 27 apps on iOS 16 with Encore Lite.",
             color: Color.green
+        ),
+        ListItem(
+            icon: "paintpalette.fill",
+            text: "Mavi-yeşil tema ve iOS 27 uyumu",
+            subtext: "Uygulama rengi mavi-yeşil olarak yenilendi; başlıktaki (i) düğmesi kaldırıldı, yapımcı ve çevirmenlere ptmy53 eklendi.\nNew blue-green theme; the (i) button was removed and ptmy53 was added to developers and translators.",
+            color: Color.orange
         ),
     ]
 

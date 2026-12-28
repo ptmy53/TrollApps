@@ -74,7 +74,7 @@ struct AlertManagerView: View {
                     .opacity(0.1)
                 VStack(alignment: .center) {
                     if alertManager.showIPADetails {
-                        Text("Details Here")
+                        Text("IPA_DETAILS")
                             .bold()
                     } else {
                         alertManager.alertTitle

@@ -45,7 +45,7 @@ func InstallIPA(_ itemID: UUID, queueManager: QueueManager, completion: @escapin
         .appendingPathExtension(".ipa")
         
     if !FileManager.default.fileExists(atPath: IPAPathURL.path) {
-        completion(FunctionStatus(error: true, message: ErrorMessage(title: "FNF \(IPAPathURL.path)", body: "File does not exist")))
+        completion(FunctionStatus(error: true, message: ErrorMessage(title: "FILE_NOT_FOUND", body: IPAPathURL.path)))
         return
     } else if let ipaMinOS = minimumOSVersionInIPA(IPAPathURL.path),
               !ipaMinOS.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,

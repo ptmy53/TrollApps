@@ -39,9 +39,9 @@ struct SourcesView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         if editMode == .inactive {
-                            Button("Edit") { editMode = .active }
+                            Button("EDIT") { editMode = .active }
                         } else {
-                            Button("Done") { editMode = .inactive }
+                            Button("DONE") { editMode = .inactive }
                         }
                     }
                     ToolbarItem(placement: .topBarLeading) {
@@ -110,9 +110,9 @@ struct SourcesView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         if editMode == .inactive {
-                            Button("Edit") { editMode = .active }
+                            Button("EDIT") { editMode = .active }
                         } else {
-                            Button("Done") { editMode = .inactive }
+                            Button("DONE") { editMode = .inactive }
                         }
                     }
                     ToolbarItem(placement: .topBarLeading) {

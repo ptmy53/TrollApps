@@ -140,6 +140,14 @@ jobs:
           echo "--- new feature strings in binary ---"
           (strings -a "$APP/TrollApps" | grep -E 'parseSourceURLs|CONFIRM_BULK_ADD|HiddenAppsManager|UpdatesView|HiddenAppsView' | sort -u) || echo "STRINGS NOT FOUND"
 
+      - name: Resolve app version
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/TrollApps.app"
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist")
+          echo "app version: $VERSION"
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IPA_NAME=TrollApps-$VERSION.ipa" >> "$GITHUB_ENV"
+
       - name: Package IPA
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/TrollApps.app"
@@ -147,33 +155,27 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pkg/Payload"
           cp -R "$APP" "$RUNNER_TEMP/pkg/Payload/TrollApps.app"
           cd "$RUNNER_TEMP/pkg"
-          zip -qry "$RUNNER_TEMP/TrollApps-updates.ipa" Payload
+          # IPA dosya adi surumu icerir: TrollApps-2.10.ipa
+          zip -qry "$RUNNER_TEMP/$IPA_NAME" Payload
           echo "--- ipa ---"
-          ls -la "$RUNNER_TEMP/TrollApps-updates.ipa"
-          shasum -a 256 "$RUNNER_TEMP/TrollApps-updates.ipa"
-
-      - name: Resolve app version
-        run: |
-          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/TrollApps.app"
-          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist")
-          echo "app version: $VERSION"
-          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          ls -la "$RUNNER_TEMP/$IPA_NAME"
+          shasum -a 256 "$RUNNER_TEMP/$IPA_NAME"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TrollApps-updates-ipa
-          path: ${{ runner.temp }}/TrollApps-updates.ipa
+          name: TrollApps-ipa
+          path: ${{ runner.temp }}/TrollApps-${{ env.APP_VERSION }}.ipa
           if-no-files-found: error
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Yayin etiketi, uygulamanin kendisinin surum sayisidir (2.4, 2.5, ...).
+          # Yayin etiketi, uygulamanin kendisinin surum sayisidir (2.10, ...).
           TAG="$APP_VERSION"
           # Ayni surumun eski yayini temizle (yeni notlarla taze baslasin).
           gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
-          gh release create "$TAG" "$RUNNER_TEMP/TrollApps-updates.ipa" \
+          gh release create "$TAG" "$RUNNER_TEMP/$IPA_NAME" \
             --repo "${{ github.repository }}" \
             --title "TrollApps $APP_VERSION" \
             --notes-file "$GITHUB_WORKSPACE/RELEASE_NOTES.md"

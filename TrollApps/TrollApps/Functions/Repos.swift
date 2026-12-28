@@ -113,6 +113,11 @@ private func paddedVersion(_ version: String, componentCount: Int) -> String {
 // Cihazin iOS surumu verilen min/max araligina uyuyor mu?
 // nil veya bos degerler "kisitlama yok" olarak kabul edilir.
 func isVersionCompatible(minOSVersion: String?, maxOSVersion: String?, deviceVersion: String = currentOSVersionString()) -> Bool {
+    // Ayarlardaki "iOS surum kisitlamasini yok say (Encore Lite)" acikken
+    // tum surum sinirlari yok sayilir; iOS 27 uygulamalari iOS 16'ya kurulabilir.
+    if UserDefaults.standard.bool(forKey: "bypass_ios_version") {
+        return true
+    }
     let minVersion = (minOSVersion ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     let maxVersion = (maxOSVersion ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     let device = deviceVersion.trimmingCharacters(in: .whitespacesAndNewlines)

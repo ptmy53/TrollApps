@@ -98,13 +98,13 @@ struct SettingsView: View {
                             }
                         })
                     }
-                    Button("Show \"Whats New\" Popup") {
+                    Button("SHOW_WHATS_NEW_POPUP") {
                         UserDefaults.standard.set("", forKey: "appVersion")
                         UserDefaults.standard.set(true, forKey: "forceWhatsNew")
                         
                         alertManager.showAlert(
-                            title: Text("The app will close."),
-                            body: Text("Please re-open the app to view the \"Whats New\" popup"),
+                            title: Text("THE_APP_WILL_CLOSE"),
+                            body: Text("REOPEN_FOR_WHATS_NEW"),
                             showButtons: false
                         )
                         
@@ -117,13 +117,15 @@ struct SettingsView: View {
                     }
                 }
                 
-                Section(header: Text("APP_SETTINGS")) {
+                Section(header: Text("APP_SETTINGS"), footer: Text("BYPASS_IOS_VERSION_TOOLTIP")) {
                     Toggle("COMPACT_REPO_VIEW", isOn: $userSettings.compactRepoView)
-                    Toggle("Skip Install Prompt", isOn: $userSettings.skipInstallPrompt)
+                    Toggle("SKIP_INSTALL_PROMPT", isOn: $userSettings.skipInstallPrompt)
+                    // Encore Lite ile iOS surum sinirlarini yok say.
+                    Toggle("BYPASS_IOS_VERSION", isOn: $userSettings.bypassIOSVersion)
 
                     let keyboardNames = [
                         "URL",
-                        "Normal"
+                        NSLocalizedString("NORMAL", comment: "")
                     ]
 
                     let keyboardOptions: [UIKeyboardType] = [
@@ -203,6 +205,26 @@ struct SettingsView: View {
                             .resizable()
                             .frame(width: 30, height: 30)
                             .clipShape(RoundedRectangle(cornerRadius: 7))
+                    }
+                    Label {
+                        HStack {
+                            Button("ptmy53") {
+                                openURL(URL(string: "https://github.com/ptmy53")!)
+                            }
+                        }
+                    } icon: {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(
+                                    LinearGradient(colors: [Color(red: 0.0, green: 0.65, blue: 0.62),
+                                                            Color(red: 0.10, green: 0.45, blue: 0.85)],
+                                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                                )
+                                .frame(width: 30, height: 30)
+                            Image(systemName: "chevron.left.forwardslash.chevron.right")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(.white)
+                        }
                     }
                 }
                 
@@ -306,6 +328,12 @@ struct SettingsView: View {
                             .font(.footnote)
                     }
                     .padding(.vertical, 0.5)
+                    VStack(alignment: .leading) {
+                        Text("ptmy53")
+                        Text("🇹🇷 Turkish - Türkçe")
+                            .font(.footnote)
+                    }
+                    .padding(.vertical, 0.5)
                 }
                 
                 Section(header: Text("OTHER_PROJECTS_AND_LICENSES")) {
@@ -340,7 +368,7 @@ struct SettingsView: View {
 }
 
 class ImageCacheViewModel: ObservableObject {
-    @Published var diskCacheSize: String = "Loading..."
+    @Published var diskCacheSize: String = NSLocalizedString("LOADING", comment: "")
 
     func calculateDiskCacheSize() {
         ImageCache.default.calculateDiskStorageSize { result in
@@ -351,7 +379,7 @@ class ImageCacheViewModel: ObservableObject {
                 }
             case .failure(_):
                 DispatchQueue.main.async {
-                    self.diskCacheSize = "Unknown"
+                    self.diskCacheSize = NSLocalizedString("UNKNOWN", comment: "")
                 }
             }
         }

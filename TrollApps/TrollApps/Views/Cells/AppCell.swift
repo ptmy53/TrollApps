@@ -12,6 +12,7 @@ import Kingfisher
 struct AppCell: View {
     let app : Application
     let showFullMode: Bool
+    var repoName: String? = nil
     
     var body: some View {
         let compatibleIndex = compatibleVersionIndex(app.versions, appMinOSVersion: app.minOSVersion, appMaxOSVersion: app.maxOSVersion)
@@ -46,6 +47,16 @@ struct AppCell: View {
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundColor(.primary)
                         .lineLimit(1)
+                    if let repoName = repoName, !repoName.isEmpty {
+                        HStack(spacing: 3) {
+                            Image(systemName: "shippingbox.fill")
+                                .font(.system(size: 9))
+                            Text(repoName)
+                                .font(.caption2.weight(.medium))
+                                .lineLimit(1)
+                        }
+                        .foregroundColor(Color("AccentColor"))
+                    }
                     if !devName.isEmpty {
                         CollapsibleText(text: devName, isExpanded: .constant(false), maxLines: 1)
                             .font(.caption)

@@ -156,7 +156,7 @@ struct DynamicInstallButton: View {
         if !queueManager.isProcessing {
             if queueManager.hasQueueItem(bundleIdentifier: appDetails.bundleIdentifier ?? "") {
                 alertManager.showAlert(
-                    title: Text("Item already in queue"),
+                    title: Text("ITEM_ALREADY_IN_QUEUE"),
                     body: Text(""),
                     showButtons: false, showBody: false
                 )

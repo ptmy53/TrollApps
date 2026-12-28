@@ -103,7 +103,7 @@ struct AppDetailsView: View {
                             Text("WHATS_NEW")
                                 .font(.title2.bold())
                             
-                            Text("VERSION \(version)")
+                            Text(String(format: NSLocalizedString("VERSION %@", comment: ""), version))
                                 .font(.subheadline)
                                 .padding(.bottom, 1.5)
                             CollapsibleText(

@@ -17,6 +17,16 @@ enum ActionType: String, Decodable, Equatable, Hashable {
     case finished
 }
 
+// Kuyruk islem adlarinin Turkce/yerel karsiligi.
+func localizedQueueAction(_ action: ActionType) -> String {
+    switch action {
+    case .download: return NSLocalizedString("ACTION_DOWNLOAD", comment: "")
+    case .install: return NSLocalizedString("ACTION_INSTALL", comment: "")
+    case .uninstall: return NSLocalizedString("ACTION_UNINSTALL", comment: "")
+    case .finished: return NSLocalizedString("ACTION_FINISHED", comment: "")
+    }
+}
+
 struct QueueItem: Equatable, Hashable {
     var id = UUID()
     
@@ -143,12 +153,12 @@ struct QueueManagerView<Content: View>: View {
                     .relativeTop(0.975)
                 ], headerContent: {
                     VStack(alignment: .leading) {
-                        Text("\(queueManager.queue.count) Apps Queued")
+                        Text(String(format: NSLocalizedString("QUEUE_COUNT %d", comment: ""), queueManager.queue.count))
                             .font(.title.bold())
                             .padding(.top, queueManager.canClose ? 0 : 5)
                             .animation(nil, value: UUID())
                         if queueManager.isProcessing {
-                            Text("During large app installations the app may appear frozen, kindly allow up to a minute for the installation process.")
+                            Text("QUEUE_PROCESSING_NOTE")
                                 .padding(.top, 5)
                                 .animation(nil, value: UUID())
                         }
@@ -189,16 +199,16 @@ struct QueueManagerView<Content: View>: View {
                                                         .foregroundColor(.gray)
                                                 } else if queueManager.isProcessing {
                                                     if queueItem.queued {
-                                                        Text("Queued \(queueItem.action.rawValue.capitalized)")
+                                                        Text(String(format: NSLocalizedString("QUEUED_ACTION %@", comment: ""), localizedQueueAction(queueItem.action)))
                                                             .font(.caption)
                                                             .foregroundColor(.gray)
                                                     } else {
                                                         if queueItem.action != .finished {
-                                                            ProgressView("\(queueItem.action.rawValue.capitalized)ing...", value: queueItem.progress, total: 100)
+                                                            ProgressView(localizedQueueAction(queueItem.action), value: queueItem.progress, total: 100)
                                                                 .font(.caption)
                                                                 .foregroundColor(.gray)
                                                         } else {
-                                                            Text("Finished")
+                                                            Text("FINISHED")
                                                                 .font(.caption)
                                                                 .foregroundColor(.gray)
                                                         }
@@ -259,13 +269,13 @@ struct QueueManagerView<Content: View>: View {
                             .padding(.bottom, 5)
                         if queueManager.promptInstall {
                             if queueManager.queue.contains(where: { !$0.error }) {
-                                Button("Install Apps") {
+                                Button("INSTALL_APPS") {
                                     queueManager.promptInstall = false
                                     processInstalls(index: 0)
                                 }
                                 .buttonStyle(LongButtonStyle(type: "blue", dissabled: false))
                             }
-                            Button("Clear Queue") {
+                            Button("CLEAR_QUEUE") {
                                 clearTmpFolder()
                                 queueManager.promptInstall = false
                                 queueManager.isProcessing = false
@@ -277,7 +287,7 @@ struct QueueManagerView<Content: View>: View {
                             }
                             .buttonStyle(LongButtonStyle(type: "gray", dissabled: false))
                         } else if !queueManager.hasFinished {
-                            Button("Confirm") {
+                            Button("CONFIRM") {
                                 bottomSheetPosition = .relativeTop(0.975)
                                 queueManager.isProcessing = true
                                 queueManager.canClose = false
@@ -316,7 +326,7 @@ struct QueueManagerView<Content: View>: View {
                             }
                             .disabled(queueManager.isProcessing)
                             .buttonStyle(LongButtonStyle(type: "blue", dissabled: queueManager.isProcessing))
-                            Button("Clear Queue") {
+                            Button("CLEAR_QUEUE") {
                                 withAnimation {
                                     queueManager.queue.removeAll()
                                 }
@@ -324,7 +334,7 @@ struct QueueManagerView<Content: View>: View {
                             .buttonStyle(LongButtonStyle(type: "gray", dissabled: queueManager.isProcessing))
                             .disabled(queueManager.isProcessing)
                         } else {
-                            Button("Close Queue") {
+                            Button("CLOSE_QUEUE") {
                                 queueManager.queue.removeAll()
                                 queueManager.hasFinished = false
                                 queueManager.canClose = true
