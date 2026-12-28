@@ -51,7 +51,7 @@ struct FeaturedView: View {
         .onAppear {
             repos = repoManager.ReposData
         }
-        .onChange(of: repoManager.ReposData) { _ in
+        .onChange(of: repoManager.hasFinishedFetchingRepos) { _ in
             repos = repoManager.ReposData
         }
         .onChange(of: hiddenApps.entries) { _ in
