@@ -63,7 +63,7 @@ jobs:
         run: |
           cd TrollApps
           xcodebuild \
-            -project TrollApps/TrollApps.xcodeproj \
+            -project TrollApps.xcodeproj \
             -scheme TrollApps \
             -configuration Release \
             -sdk iphoneos \
