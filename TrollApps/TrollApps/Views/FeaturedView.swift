@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 struct FeaturedView: View {
     
@@ -23,17 +24,20 @@ struct FeaturedView: View {
                     let featured = visibleFeaturedApps(for: repo)
                     if !featured.isEmpty {
                         Section(header: Text(repo.data.name ?? "UNNAMED_REPO")
-                            .font(.subheadline.bold())
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                            .textCase(nil)
                             .foregroundColor(Color("AccentColor"))) {
                             ForEach(featured, id: \.self) { app in
                                 AppCell(app: app, showFullMode: false)
                                     .listRowInsets(EdgeInsets())
+                                    .listRowBackground(Color.clear)
                             }
                         }
                     }
                 }
             }
             .listStyle(PlainListStyle())
+            .background(Color(UIColor.systemGroupedBackground))
             .navigationTitle("FEATURED")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -47,7 +51,10 @@ struct FeaturedView: View {
         .onAppear {
             repos = repoManager.ReposData
         }
-        .onChange(of: repoManager.hasFinishedFetchingRepos) { _ in
+        .onChange(of: repoManager.ReposData) { _ in
+            repos = repoManager.ReposData
+        }
+        .onChange(of: hiddenApps.entries) { _ in
             repos = repoManager.ReposData
         }
     }

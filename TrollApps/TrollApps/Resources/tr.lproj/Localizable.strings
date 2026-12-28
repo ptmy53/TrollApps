@@ -12,6 +12,8 @@
 "BROWSE" = "Gözat";
 "APPS" = "Uygulamalar";
 "SETTINGS" = "Ayarlar";
+"UPDATES_TAB" = "Güncellemeler";
+"UPDATES_COUNT %d" = "%d güncelleme mevcut";
 
 // Browse list sections
 "UPDATES" = "Güncellemeler";
@@ -44,6 +46,14 @@
 "ADD_REPOS_TOOLTIP" = "Lütfen geçerli bir kaynak URL'si girdiğinizden emin olun. Elle yazmak yerine buraya kopyalayıp yapıştırmanız önerilir.";
 "ADD_REPO_TOOLTIP" = "Lütfen geçerli bir kaynak URL'si girdiğinizden emin olun. Elle yazmak yerine buraya kopyalayıp yapıştırmanız önerilir.";
 "ADD_REPO_FROM_CLIPBOARD" = "Panodan kaynak ekle";
+"IMPORT_SOURCES" = "Kaynak İçe Aktar";
+"EXPORT_AS_TEXT" = "Metin Olarak Dışa Aktar";
+"BULK_ADD_TOOLTIP" = "Birden fazla kaynak URL'sini satır satır, virgül veya boşlukla ayırarak yapıştırabilirsiniz. \"repo[...]\" paketleri de desteklenir.";
+"BULK_ADD_CONFIRM_TOOLTIP" = "Onayladığınızda her kaynak ayrı ayrı eklenecek ve doğrulanacaktır.";
+"CONFIRM_BULK_ADD %d" = "%d kaynak eklenecek";
+"SOURCES_READY %d" = "%d kaynak hazır";
+"NO_VALID_SOURCES" = "Geçerli kaynak URL'si bulunamadı";
+"ADDED_REPOS_SUMMARY %d %d" = "%d kaynak eklendi, %d kaynak eklenemedi";
 
 // Apps Detailed View
 "WHATS_NEW" = "Yenilikler";
@@ -167,6 +177,7 @@
 "UNHIDE_APP" = "Tekrar göster";
 "HIDDEN_APPS" = "Gizlenen uygulamalar";
 "NO_HIDDEN_APPS" = "Gizlenen uygulama yok";
+"UNHIDE_ALL" = "Tümünü Geri Göster";
 "HIDDEN_APPS_TOOLTIP" = "Listelerden gizlediğiniz uygulamalar (ör. bu cihazda çalışmayan sürümler). Gizlenen uygulamalar bir daha çıkmaz; yalnızca bu listeden geri aldığınızda gösterilir.";
 
 "WHATS_NEW" = "Yenilikler";

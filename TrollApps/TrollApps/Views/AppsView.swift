@@ -16,7 +16,7 @@ struct AppsView: View {
             List {
                 ForEach(filteredApps.sorted { $0.name < $1.name }) { app in
                     InstalledAppCell(app: app) {
-                        repoManager.InstalledApps = GetApps()
+                        repoManager.refreshInstalledApps()
                     }
                 }
             }

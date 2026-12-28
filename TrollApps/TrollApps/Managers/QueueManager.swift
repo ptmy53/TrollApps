@@ -328,7 +328,7 @@ struct QueueManagerView<Content: View>: View {
                                 queueManager.queue.removeAll()
                                 queueManager.hasFinished = false
                                 queueManager.canClose = true
-                                repoManager.InstalledApps = GetApps()
+                                repoManager.refreshInstalledApps()
                             }
                             .buttonStyle(LongButtonStyle(type: "gray", dissabled: false))
                         }

@@ -128,9 +128,17 @@ class RepositoryManager: ObservableObject {
         "https://raw.githubusercontent.com/TheResonanceTeam/.default-sources/main/BonnieRepo_2.0.json",
         "https://raw.githubusercontent.com/TheResonanceTeam/.default-sources/main/ResonanceTeamRepo.json"
     ]
-    @Published var ReposData: [RepoMemory] = []
+    @Published var ReposData: [RepoMemory] = [] {
+        didSet { rebuildAllApps() }
+    }
     @Published var BadRepos: [BadRepoMemory] = []
-    @Published var InstalledApps = GetApps()
+    // Tum depolardaki uygulamalar tek kez duzlestirilir; her ekranda flatMap tekrarlanmaz.
+    @Published private(set) var allApps: [Application] = []
+    // Kurulu uygulamalar arka planda yuklenir; acilis aninda ana is parcacigini bloklamaz.
+    @Published var InstalledApps: [BundledApp] = [] {
+        didSet { installedIndex = Dictionary(uniqueKeysWithValues: InstalledApps.map { ($0.id, $0) }) }
+    }
+    private var installedIndex: [String: BundledApp] = [:]
     
     @Published var hasFetchedRepos: Bool = false
     @Published var hasFinishedFetchingRepos: Bool = false
@@ -144,24 +152,67 @@ class RepositoryManager: ObservableObject {
     private let storeCacheKey = "storeMinimumOSCache"
     private let storeCacheTTL: TimeInterval = 24 * 60 * 60
     private var storeLookupsInFlight: Set<String> = []
+    private var lastFetchDate: Date = .distantPast
+    private var isFetching = false
+    private let workQueue = DispatchQueue(label: "com.trollapps.repo.work", qos: .userInitiated)
+    private let fetchSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 20
+        config.timeoutIntervalForResource = 45
+        config.urlCache = URLCache(memoryCapacity: 16 * 1024 * 1024, diskCapacity: 100 * 1024 * 1024, diskPath: "TrollAppsRepos")
+        config.requestCachePolicy = .useProtocolCachePolicy
+        return URLSession(configuration: config)
+    }()
     
+    init() {
+        refreshInstalledApps()
+    }
     
-    func fetchRepos() {
+    private func rebuildAllApps() {
+        var seen = Set<UUID>()
+        var flat: [Application] = []
+        flat.reserveCapacity(ReposData.reduce(0) { $0 + $1.data.apps.count })
+        for repo in ReposData {
+            for app in repo.data.apps where !seen.contains(app.id) {
+                seen.insert(app.id)
+                flat.append(app)
+            }
+        }
+        allApps = flat
+    }
+    
+    // Kurulu uygulama listesini arka planda okur ve ana is parcaciginda yayinlar.
+    func refreshInstalledApps() {
+        workQueue.async { [weak self] in
+            let apps = GetApps()
+            DispatchQueue.main.async {
+                self?.InstalledApps = apps
+            }
+        }
+    }
+    
+    func fetchRepos(force: Bool = false) {
+        if isFetching { return }
+        if !force && Date().timeIntervalSince(lastFetchDate) < 20 && hasFinishedFetchingRepos { return }
+        isFetching = true
+        lastFetchDate = Date()
         self.hasFetchedRepos = true
         fetchRepos(RepoList) { fetchedResults, errors in
             self.ReposData = fetchedResults
             self.BadRepos = errors
             
-            // Yenilikler akisi: repoda ilk kez gorulen paketleri kaydet.
-            NewAppsManager.shared.scan(fetchedResults)
-
-            // Gizli isimlerin bundle id'lerini ogren (ad degisikligine karsi).
-            HiddenAppsManager.shared.learnBundleIds(from: fetchedResults.flatMap { $0.data.apps })
+            // Yenilikler akisi ve gizli uygulama sinirlari artik O(n) tek pass'te
+            // hesaplanir; SwiftUI yayinlari ana is parcaciginda kalir.
+            let results = fetchedResults
+            let all = results.flatMap { $0.data.apps }
+            NewAppsManager.shared.scan(results)
+            HiddenAppsManager.shared.learnBundleIds(from: all)
             
-            let bundleIDs = fetchedResults.flatMap { $0.data.apps }.compactMap { $0.bundleIdentifier }.filter { self.IsAppInstalled($0) }
+            let bundleIDs = all.compactMap { $0.bundleIdentifier }.filter { self.IsAppInstalled($0) }
             self.refreshStoreMinimumOS(for: bundleIDs)
             
             self.hasFinishedFetchingRepos = true
+            self.isFetching = false
         }
     }
     
@@ -273,52 +324,47 @@ class RepositoryManager: ObservableObject {
         return Date().timeIntervalSince1970 - epoch > storeCacheTTL
     }
     
+    // Tek bir kaynak ekler (eski URL scheme uyumlulugu icin korunur).
     func addRepo(_ repoURL: String, alertManager: AlertManager, completion: @escaping () -> Void) {
-        let dispatchGroup = DispatchGroup()
-        
-        if !RepoList.contains(repoURL.trimmingCharacters(in: .whitespacesAndNewlines)) {
-            dispatchGroup.enter()
-            
-            let regex = try! NSRegularExpression(pattern: #"^repo\[[A-Za-z0-9+/]+={0,2}\]$"#, options: .caseInsensitive)
-            
-            let range = NSRange(location: 0, length: repoURL.utf16.count)
-            let isMatch = regex.firstMatch(in: repoURL, options: [], range: range) != nil
-            
-            if isMatch {
-                if let base64String = repoURL.components(separatedBy: "[").last?.components(separatedBy: "]").first,
-                   let data = Data(base64Encoded: base64String),
-                   let decodedString = String(data: data, encoding: .utf8) {
-                    var urlArray = decodedString.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-                    urlArray = urlArray.filter { !self.RepoList.contains($0) }
-                    
-                    fetchRepos(urlArray) { fetchedResults, errors in
-                        self.ReposData = self.ReposData + fetchedResults
-                        self.BadRepos = self.BadRepos + errors
-                        self.RepoList = self.RepoList + urlArray
-                        
-                        dispatchGroup.leave()
-                    }
-                } else {
-                    alertManager.showAlert(
-                        title: Text(LocalizedStringKey("ERROR_DECODING_BASE64_STRING")),
-                        body: Text(LocalizedStringKey("PLEASE_VERIFY_VALID_REPO_STRING"))
-                    )
-                }
-            } else {
-                fetchRepos([repoURL]) { fetchedResults, errors in
-                    self.ReposData = self.ReposData + fetchedResults
-                    self.BadRepos = self.BadRepos + errors
-                    self.RepoList = self.RepoList + [repoURL.trimmingCharacters(in: .whitespacesAndNewlines)]
-                    
-                    dispatchGroup.leave()
-                }
-            }
-            
-            dispatchGroup.notify(queue: .main) {
-                completion()
-            }
-        } else {
+        let urls = parseSourceURLs(from: repoURL)
+        guard !urls.isEmpty else {
             completion()
+            return
+        }
+        addRepos(urls, alertManager: alertManager) { _, _ in completion() }
+    }
+    
+    // Toplu kaynak ekleme: her URL ayri bir kaynak olarak eklenir.
+    // Eksik/bozuk kaynaklar BadRepos'a dusse de digerleri eklenmeye devam eder.
+    func addRepos(_ urls: [String], alertManager: AlertManager, completion: @escaping (Int, Int) -> Void) {
+        let existing = Set(RepoList.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+        let newUrls = urls
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !existing.contains($0) }
+        
+        guard !newUrls.isEmpty else {
+            DispatchQueue.main.async { completion(0, 0) }
+            return
+        }
+        
+        fetchRepos(newUrls) { fetchedResults, errors in
+            // Ayni kaynak baska bir islemle eklenmis olabilir; tekrar ekleme.
+            let current = Set(self.RepoList)
+            let freshResults = fetchedResults.filter { !current.contains($0.url) }
+            let freshErrors = errors.filter { !current.contains($0.url) }
+            
+            self.ReposData = self.ReposData + freshResults
+            self.BadRepos = self.BadRepos + freshErrors
+            self.RepoList = self.RepoList + freshResults.map { $0.url } + freshErrors.map { $0.url }
+            
+            let all = (self.ReposData + freshResults).flatMap { $0.data.apps }
+            HiddenAppsManager.shared.learnBundleIds(from: all)
+            
+            let bundleIDs = freshResults.flatMap { $0.data.apps }.compactMap { $0.bundleIdentifier }
+                .filter { self.IsAppInstalled($0) }
+            self.refreshStoreMinimumOS(for: bundleIDs)
+            
+            completion(freshResults.count, freshErrors.count)
         }
     }
     
@@ -357,9 +403,7 @@ class RepositoryManager: ObservableObject {
             return
         }
         
-        URLSession.shared.dataTask(with: url) { data, response, error in
-            
-            
+        fetchSession.dataTask(with: url) { data, response, error in
             if let error = error {
                 completion(.failure(error))
                 return
@@ -371,7 +415,7 @@ class RepositoryManager: ObservableObject {
             }
             
             do {
-                var decodedRepo = try decoder.decode(Repo.self, from: data)
+                var decodedRepo = try JSONDecoder().decode(Repo.self, from: data)
                 
                 for index in decodedRepo.apps.indices {
                     let app = decodedRepo.apps[index]
@@ -400,89 +444,90 @@ class RepositoryManager: ObservableObject {
         }.resume()
     }
     
-    func fetchRepo(_ repoURL: String, completion: @escaping (Repo?) -> Void) {
-        fetchRepo(repoURL) { result in
-            switch result {
-            case .success(let repo):
-                completion(repo)
-            case .failure(let error):
-                print("Oopsie: \(error)")
-                completion(nil)
-            }
-        }
-    }
-    
-    func fetchRepo(_ repoURL: String) -> Repo? {
-        var result: Repo?
-        let semaphore = DispatchSemaphore(value: 0)
-        
-        fetchRepo(repoURL) { repo in
-            result = repo
-            semaphore.signal()
-        }
-        
-        semaphore.wait()
-        
-        
-        return result
-    }
-    
+    // Cok sayida kaynak varken ana is parcaciginin ve agin kilitlenmemesi icin
+    // en fazla 6 eszamanli istek; JSON cozumleme arka planda, sonuc ana is parcaciginda.
     func fetchRepos(_ repoURLs: [String], completion: @escaping ([RepoMemory], [BadRepoMemory]) -> Void) {
-        let dispatchGroup = DispatchGroup()
+        guard !repoURLs.isEmpty else {
+            DispatchQueue.main.async { completion([], []) }
+            return
+        }
+        
+        let group = DispatchGroup()
+        let concurrency = DispatchSemaphore(value: 6)
+        let lock = NSLock()
         var results: [RepoMemory] = []
         var errors: [BadRepoMemory] = []
         
-        for repoURL in repoURLs {
-            dispatchGroup.enter()
-            
-            fetchRepo(repoURL.trimmingCharacters(in: .whitespacesAndNewlines)) { result in
-                if let unwrappedResult = result {
-                    let outputRepoMemory = RepoMemory(
-                        url: repoURL.trimmingCharacters(in: .whitespacesAndNewlines),
-                        data: unwrappedResult
-                    )
-                    results.append(outputRepoMemory)
-                } else {
-                    let outputBadRepoMemory = BadRepoMemory(
-                        url: repoURL.trimmingCharacters(in: .whitespacesAndNewlines)
-                    )
-                    errors.append(outputBadRepoMemory)
+        for rawURL in repoURLs {
+            let trimmed = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            group.enter()
+            workQueue.async {
+                concurrency.wait()
+                self.fetchRepo(trimmed) { result in
+                    lock.lock()
+                    if let unwrappedResult = result {
+                        results.append(RepoMemory(url: trimmed, data: unwrappedResult))
+                    } else {
+                        errors.append(BadRepoMemory(url: trimmed))
+                    }
+                    lock.unlock()
+                    concurrency.signal()
+                    group.leave()
                 }
-                
-                dispatchGroup.leave()
             }
         }
         
-        dispatchGroup.notify(queue: .main) {
+        group.notify(queue: .main) {
             completion(results, errors)
         }
     }
     
     func IsAppInstalled(_ BundleID: String) -> Bool {
-        let installedApps = InstalledApps
-        return installedApps.contains { $0.id == BundleID }
+        return installedIndex[BundleID] != nil
     }
         
     func IsTrollStoreManaged(_ BundleID: String) -> Bool {
-        let installedApps = InstalledApps
-        if let installedApp = installedApps.first(where: { $0.id == BundleID }) {
-            return installedApp.isTrollStore
-        } else {
-            return false
-        }
+        return installedIndex[BundleID]?.isTrollStore ?? false
     }
     
     func showUpdateButton(version1: String, BundleID: String) -> Int32 {
-        let installedApps = InstalledApps
-        if let installedApp = installedApps.first(where: { $0.id == BundleID }) {
-            if (installedApp.version == version1) {
-                return 0
-            } else {
-                return compareVersions(version1, installedApp.version) ? 1 : 2
-            }
-        } else {
+        guard let installedApp = installedIndex[BundleID] else { return 0 }
+        if installedApp.version == version1 {
             return 0
+        } else {
+            return compareVersions(version1, installedApp.version) ? 1 : 2
         }
+    }
+    
+    // Kurulu surumden daha yeni, cihazinin iOS surumuyle uyumlu bir surum var mi?
+    // Gizlenen uygulamalar burada da elenir; boylece tum ekranlar ayni kurali kullanir.
+    func isUpdateAvailable(_ app: Application) -> Bool {
+        guard let bundleId = app.bundleIdentifier, !bundleId.isEmpty,
+              IsAppInstalled(bundleId),
+              !HiddenAppsManager.shared.isHidden(app.name, bundleId: bundleId) else { return false }
+        
+        let latestVersion: String
+        if let versions = app.versions, !versions.isEmpty {
+            guard let compatibleIndex = compatibleVersionIndex(versions, appMinOSVersion: app.minOSVersion, appMaxOSVersion: app.maxOSVersion) else { return false }
+            
+            if shouldCheckStoreCompatibility(for: versions[compatibleIndex], in: versions, selectedIndex: compatibleIndex, appMinOSVersion: app.minOSVersion, appMaxOSVersion: app.maxOSVersion),
+               isStoreVersionIncompatible(bundleId) {
+                return false
+            }
+            
+            latestVersion = versions[compatibleIndex].version
+        } else {
+            if isStoreVersionIncompatible(bundleId) { return false }
+            latestVersion = app.version ?? ""
+        }
+        
+        guard !latestVersion.isEmpty else { return false }
+        return showUpdateButton(version1: latestVersion, BundleID: bundleId) == 1
+    }
+    
+    private func isStoreVersionIncompatible(_ bundleId: String) -> Bool {
+        guard let storeMinOS = storeMinimumOS[bundleId], !storeMinOS.isEmpty else { return false }
+        return !isVersionCompatible(minOSVersion: storeMinOS, maxOSVersion: nil)
     }
     
     func fetchAppsInRepo(repoInput: Repo, bundleIdInput: String) -> [Application] {

@@ -18,6 +18,61 @@ func reposEncode(reposUrl: [String]) -> String {
     return ""
 }
 
+// "repo[base64]" bicimindeki paketi icindeki URL listesine ayirir.
+// Girdi boyle bir paket degilse nil dondurur.
+func decodeRepoBundle(_ input: String) -> [String]? {
+    let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("repo["), trimmed.hasSuffix("]") else { return nil }
+    let base64 = String(trimmed.dropFirst(5).dropLast())
+    guard let data = Data(base64Encoded: base64),
+          let decoded = String(data: data, encoding: .utf8) else { return nil }
+    return decoded.components(separatedBy: ",")
+        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .filter { !$0.isEmpty }
+}
+
+// Tek bir kaynak girdisini normalize eder; gecerli degilse nil.
+func normalizeRepoURL(_ raw: String) -> String? {
+    var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !value.isEmpty else { return nil }
+    if decodeRepoBundle(value) != nil { return value }
+    if !value.contains("://") {
+        value = "https://" + value
+    }
+    guard let url = URL(string: value),
+          let scheme = url.scheme?.lowercased(),
+          scheme == "http" || scheme == "https",
+          let host = url.host, host.contains(".") else { return nil }
+    return value
+}
+
+// Kullanicinin yapistirdigi cok satirli / virgul / bosluk ayrimli metni
+// ayri ayri kaynak URL'lerine cevirir. "repo[...]" paketleri de acilir.
+// Tekrarlananlar korunur sirayla elenir.
+func parseSourceURLs(from text: String) -> [String] {
+    let separators = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ","))
+    let rawTokens = text.components(separatedBy: separators)
+    var result: [String] = []
+    var seen = Set<String>()
+    
+    for token in rawTokens {
+        let candidates: [String]
+        if let bundle = decodeRepoBundle(token) {
+            candidates = bundle
+        } else {
+            candidates = [token]
+        }
+        for candidate in candidates {
+            guard let normalized = normalizeRepoURL(candidate) else { continue }
+            let key = normalized.lowercased()
+            if seen.contains(key) { continue }
+            seen.insert(key)
+            result.append(normalized)
+        }
+    }
+    return result
+}
+
 func compareVersions(_ version1: String, _ version2: String) -> Bool {
     let components1 = version1.components(separatedBy: CharacterSet(charactersIn: "."))
     let components2 = version2.components(separatedBy: CharacterSet(charactersIn: "."))
@@ -116,12 +171,28 @@ func isVersionCompatible(version: Version, in versions: [Version]?, appMinOSVers
 
 // Yeniden eskiye sirali surum listesinde (dizi en yeni once) cihazin iOS surumuyle
 // uyumlu ilk (yani en yeni) surumun indeksini dondurur. Uyumlu surum yoksa nil.
-// Uygulama duzeyindeki sinirlar, kendi siniri olmayan surumler icin yedektir.
+// Twin (ayni surum numarali) sinirlari tek pass'te onhesaplar; boylece uzun
+// surum listelerinde O(n^2) yerine O(n) calisir ve listeler donmaz.
 func compatibleVersionIndex(_ versions: [Version]?, appMinOSVersion: String? = nil, appMaxOSVersion: String? = nil, deviceVersion: String = currentOSVersionString()) -> Int? {
     guard let versions = versions else { return nil }
 
+    var twinBounds: [String: (String?, String?)] = [:]
+    for version in versions where hasOSBound(version.minOSVersion) || hasOSBound(version.maxOSVersion) {
+        if twinBounds[version.version] == nil {
+            twinBounds[version.version] = (version.minOSVersion, version.maxOSVersion)
+        }
+    }
+
     for (index, version) in versions.enumerated() {
-        if isVersionCompatible(version: version, in: versions, appMinOSVersion: appMinOSVersion, appMaxOSVersion: appMaxOSVersion, deviceVersion: deviceVersion) {
+        var bounds = (version.minOSVersion, version.maxOSVersion)
+        if !hasOSBound(bounds.0) && !hasOSBound(bounds.1),
+           let twin = twinBounds[version.version] {
+            bounds = twin
+        }
+        if !hasOSBound(bounds.0) && !hasOSBound(bounds.1) {
+            bounds = (appMinOSVersion, appMaxOSVersion)
+        }
+        if isVersionCompatible(minOSVersion: bounds.0, maxOSVersion: bounds.1, deviceVersion: deviceVersion) {
             return index
         }
     }
@@ -149,13 +220,24 @@ struct HiddenAppEntry: Codable, Equatable {
     let bundleId: String?
 }
 
+private func normalizeAppKey(_ value: String) -> String {
+    return value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+}
+
 final class HiddenAppsManager: ObservableObject {
     static let shared = HiddenAppsManager()
 
     private static let entriesKey = "hiddenAppEntries"
     private static let legacyNamesKey = "hiddenAppNames"
 
-    @Published private(set) var entries: [HiddenAppEntry]
+    @Published private(set) var entries: [HiddenAppEntry] {
+        didSet { rebuildIndex() }
+    }
+
+    // O(1) gizli kontrolu: her liste satirinda tum kayitlari taramak yerine
+    // bu kumeler kullanilir (uzun listelerde donmayi onler).
+    private var hiddenNames: Set<String> = []
+    private var hiddenIds: Set<String> = []
 
     private init() {
         let defaults = UserDefaults.standard
@@ -170,88 +252,144 @@ final class HiddenAppsManager: ObservableObject {
                 persist()
             }
         }
+        rebuildIndex()
+    }
+
+    private func rebuildIndex() {
+        var names = Set<String>()
+        var ids = Set<String>()
+        for entry in entries {
+            let normalizedName = normalizeAppKey(entry.name)
+            if !normalizedName.isEmpty { names.insert(normalizedName) }
+            if let bundleId = entry.bundleId {
+                let normalizedId = normalizeAppKey(bundleId)
+                if !normalizedId.isEmpty { ids.insert(normalizedId) }
+            }
+        }
+        hiddenNames = names
+        hiddenIds = ids
     }
 
     // Gizli ekraninda gosterilecek tekil isimler (kayit sirasi korunur).
     var names: [String] {
         var seen = Set<String>()
         var result: [String] = []
-        for entry in entries where !seen.contains(entry.name) {
-            seen.insert(entry.name)
+        for entry in entries where !seen.contains(normalizeAppKey(entry.name)) {
+            seen.insert(normalizeAppKey(entry.name))
             result.append(entry.name)
         }
         return result
     }
 
-    // Isim eslesirse veya bundle id eslesirse uygulama gizlidir.
+    // Isim eslesirse veya bundle id eslesirse uygulama gizlidir (buyuk/kucuk harf duyarsiz).
     func isHidden(_ name: String, bundleId: String? = nil) -> Bool {
-        let id = (bundleId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return entries.contains { entry in
-            if entry.name == name { return true }
-            if !id.isEmpty, let stored = entry.bundleId, stored == id { return true }
-            return false
+        if hiddenNames.contains(normalizeAppKey(name)) { return true }
+        if let id = bundleId, hiddenIds.contains(normalizeAppKey(id)) {
+            return true
         }
+        return false
     }
 
     func hide(name: String, bundleId: String? = nil) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
         let id = (bundleId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty || !id.isEmpty else { return }
 
-        // Ayni isim zaten gizliyse yalnizca bundle id kaydini tamamla; ayni
-        // isimli baska kopyalar icin ek kayit tut.
-        if entries.contains(where: { $0.name == trimmed }) {
-            if !id.isEmpty, !entries.contains(where: { $0.name == trimmed && $0.bundleId == id }) {
-                entries.append(HiddenAppEntry(name: trimmed, bundleId: id))
-                persist()
+        let key = normalizeAppKey(trimmed)
+        let idKey = normalizeAppKey(id)
+
+        var updated = entries
+        // Ayni isim / ayni bundle id icin tekrar kayit olusturma.
+        if let index = updated.firstIndex(where: {
+            (!key.isEmpty && normalizeAppKey($0.name) == key) ||
+            (!idKey.isEmpty && $0.bundleId.map { normalizeAppKey($0) == idKey } ?? false)
+        }) {
+            let existing = updated[index]
+            if !idKey.isEmpty && existing.bundleId != id {
+                updated[index] = HiddenAppEntry(name: id.isEmpty ? existing.name : trimmed, bundleId: id)
             }
-            return
+        } else {
+            updated.append(HiddenAppEntry(name: trimmed.isEmpty ? (id) : trimmed,
+                                          bundleId: id.isEmpty ? nil : id))
         }
 
-        entries.append(HiddenAppEntry(name: trimmed, bundleId: id.isEmpty ? nil : id))
-        persist()
+        if updated != entries {
+            publish(updated)
+        }
     }
 
     // Repo iceriginden gizli isimlerin bundle id'lerini ogrenir. Boylece
     // uygulama guncellemeyle adini degistirse bile gizli kalir. Eski surumden
     // tasinan isim-only kayitlar ilk taramada tamamlanir.
+    // Tum repolar tek pass'te taranir; ic ice dongu yoktur.
     func learnBundleIds(from apps: [Application]) {
-        let missingNames = Set(entries.filter { $0.bundleId == nil }.map { $0.name })
-        guard !missingNames.isEmpty else { return }
+        guard !entries.isEmpty else { return }
 
+        var idsByName: [String: String] = [:]
+        var nameById: [String: String] = [:]
+        for app in apps {
+            let nameKey = normalizeAppKey(app.name)
+            if let id = app.bundleIdentifier, !id.isEmpty {
+                let idKey = normalizeAppKey(id)
+                if idsByName[nameKey] == nil { idsByName[nameKey] = id }
+                if nameById[idKey] == nil { nameById[idKey] = app.name }
+            }
+        }
+
+        var updated = entries
         var changed = false
-        for name in missingNames {
-            for app in apps where app.name == name {
-                guard let id = app.bundleIdentifier, !id.isEmpty else { continue }
-                if entries.contains(where: { $0.name == name && $0.bundleId == id }) { continue }
-
-                if let index = entries.firstIndex(where: { $0.name == name && $0.bundleId == nil }) {
-                    entries[index] = HiddenAppEntry(name: name, bundleId: id)
-                } else {
-                    entries.append(HiddenAppEntry(name: name, bundleId: id))
-                }
+        for (index, entry) in updated.enumerated() {
+            let nameKey = normalizeAppKey(entry.name)
+            let idKey = entry.bundleId.map { normalizeAppKey($0) } ?? ""
+            // Isimden bundle id ogren.
+            if (entry.bundleId ?? "").isEmpty, let learnedId = idsByName[nameKey] {
+                updated[index] = HiddenAppEntry(name: entry.name, bundleId: learnedId)
+                changed = true
+                continue
+            }
+            // Bundle id'den güncel ismi ogren (uygulama adini degistirdiyse).
+            if !idKey.isEmpty, let learnedName = nameById[idKey],
+               normalizeAppKey(learnedName) != nameKey {
+                updated[index] = HiddenAppEntry(name: learnedName, bundleId: entry.bundleId)
                 changed = true
             }
         }
 
         if changed {
-            persist()
+            publish(updated)
         }
     }
 
-    // Bu isimdeki tum kayitlari (ve varsa bundle id kopyalarini) geri getirir.
-    func unhide(name: String) {
+    // Bu isimdeki ve/veya bundle id'deki tum kayitlari geri getirir.
+    func unhide(name: String, bundleId: String? = nil) {
+        let key = normalizeAppKey(name)
+        let idKey = bundleId.map { normalizeAppKey($0) } ?? ""
         let before = entries.count
-        entries.removeAll { $0.name == name }
-        if entries.count != before {
-            persist()
+        let updated = entries.filter { entry in
+            if !key.isEmpty && normalizeAppKey(entry.name) == key { return false }
+            if !idKey.isEmpty, let stored = entry.bundleId, normalizeAppKey(stored) == idKey { return false }
+            return true
+        }
+        if updated.count != before {
+            publish(updated)
         }
     }
 
     func unhideAll() {
         guard !entries.isEmpty else { return }
-        entries.removeAll()
-        persist()
+        publish([])
+    }
+
+    private func publish(_ updated: [HiddenAppEntry]) {
+        let apply = {
+            self.entries = updated
+            self.persist()
+        }
+        if Thread.isMainThread {
+            apply()
+        } else {
+            DispatchQueue.main.async(execute: apply)
+        }
     }
 
     private func persist() {

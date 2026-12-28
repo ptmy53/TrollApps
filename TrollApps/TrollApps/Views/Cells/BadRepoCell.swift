@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SwipeActions
 
 struct BadRepoCell: View {
     @EnvironmentObject var userSettings: UserSettings
@@ -15,65 +14,54 @@ struct BadRepoCell: View {
     let removeBadRepos: (Set<UUID>) -> Void
     
     var body: some View {
-        SwipeView {
-            HStack {
-                let iconSize : CGFloat = userSettings.compactRepoView ? 35 : 48
-
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundColor(.pink)
-                    .frame(width: iconSize, height: iconSize)
-                    .padding(.trailing, 8)
-                VStack(alignment: .leading) {
-                    Text("UNABLE_TO_LOAD_REPO")
-                    if (!userSettings.compactRepoView) {
-                        CollapsibleText(
-                            text: badRepo.url,
-                            isExpanded: .constant(false),
-                            maxLines: 2
-                        )
-                    }
+        HStack(spacing: 12) {
+            let iconSize : CGFloat = userSettings.compactRepoView ? 38 : 50
+            
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: iconSize * 0.45))
+                .foregroundColor(.pink)
+                .frame(width: iconSize, height: iconSize)
+                .background(
+                    RoundedRectangle(cornerRadius: iconSize * 0.23, style: .continuous)
+                        .fill(Color.pink.opacity(0.12))
+                )
+            VStack(alignment: .leading, spacing: 3) {
+                Text("UNABLE_TO_LOAD_REPO")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(.primary)
+                if !userSettings.compactRepoView {
+                    CollapsibleText(text: badRepo.url, isExpanded: .constant(false), maxLines: 2)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.init(top: 10, leading: 15, bottom: 10, trailing: 15))
-            .background(
-                Color.white.opacity(0.001)
-            )
-            .contextMenu
-            {
-                Button(action: {
-                    UIPasteboard.general.string = badRepo.url
-                }, label:
-                        {
-                    Text("COPY_REPO_URL")
-                })
-                Button(action: {
-                    UIPasteboard.general.string = reposEncode(reposUrl: [badRepo.url])
-                }, label:
-                        {
-                    Text("COPY_REPO_BASE_URL")
-                })
-                Button(action: {
-                    withAnimation {
-                        removeBadRepos([badRepo.id])
-                    }
-                }, label:
-                        {
-                    Text("DELETE_REPO")
-                })
-            }
-        } trailingActions: { _ in
-            SwipeAction(systemImage: "trash", backgroundColor: .pink, highlightOpacity: 1) {
-                withAnimation {
-                    removeBadRepos([badRepo.id])
-                }
-            }
-            .allowSwipeToTrigger()
+            Spacer()
         }
-        .swipeActionsStyle(.mask)
-        .swipeMinimumDistance(35)
-        .swipeActionCornerRadius(0)
-        .swipeSpacing(0)
-        .swipeActionsMaskCornerRadius(0)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(UIColor.secondarySystemGroupedBackground))
+        )
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .listRowBackground(Color.clear)
+        .contextMenu {
+            Button(action: {
+                UIPasteboard.general.string = badRepo.url
+            }) {
+                Label("COPY_REPO_URL", systemImage: "doc.on.doc")
+            }
+            Button(action: {
+                UIPasteboard.general.string = reposEncode(reposUrl: [badRepo.url])
+            }) {
+                Label("COPY_REPO_BASE_URL", systemImage: "link")
+            }
+            Button(action: {
+                removeBadRepos([badRepo.id])
+            }) {
+                Label("DELETE_REPO", systemImage: "trash")
+            }
+        }
     }
 }

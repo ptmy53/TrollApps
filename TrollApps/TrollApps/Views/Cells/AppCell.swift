@@ -15,79 +15,87 @@ struct AppCell: View {
     
     var body: some View {
         let compatibleIndex = compatibleVersionIndex(app.versions, appMinOSVersion: app.minOSVersion, appMaxOSVersion: app.maxOSVersion)
-        // Gosterilecek surum: uyumlu surum varsa o, yoksa (bos/nil liste guvenli) 0.
         let displayIndex = compatibleIndex ?? 0
         let hasDisplayVersion = app.versions?.indices.contains(displayIndex) ?? false
         let version = (hasDisplayVersion ? (app.versions?[displayIndex].version ?? "") : "")
-        let devName = (app.developerName != nil && app.developerName != "" ? (app.developerName ?? "") : "")
+        let devName = (app.developerName ?? "")
         
-        VStack(alignment: .leading) {
-            HStack {
-                if(app.iconURL != "") {
-                    KFImage(URL(string: app.iconURL))
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .padding(.trailing, 7)
-                    
-                } else {
-                    Image("MissingApp")
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .padding(.trailing, 7)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Group {
+                    if !app.iconURL.isEmpty, let url = URL(string: app.iconURL) {
+                        KFImage(url)
+                            .setProcessor(DownsamplingImageProcessor(size: CGSize(width: 120, height: 120)))
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                    } else {
+                        Image("MissingApp")
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                    }
                 }
+                .frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .stroke(Color.primary.opacity(0.07), lineWidth: 0.5)
+                )
                 
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(app.name)
-                        .font(.body.bold())
-                    CollapsibleText(text: devName , isExpanded: .constant(false), maxLines: 1)
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                    CollapsibleText(text: version , isExpanded: .constant(false), maxLines: 1)
-                        .font(.caption)
-                        .foregroundColor(.gray)
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                    if !devName.isEmpty {
+                        CollapsibleText(text: devName, isExpanded: .constant(false), maxLines: 1)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    if !version.isEmpty {
+                        Text(version)
+                            .font(.caption2.weight(.medium))
+                            .foregroundColor(Color("AccentColor"))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Color("AccentColor").opacity(0.12)))
+                    }
                 }
-                Spacer()
+                Spacer(minLength: 6)
                 DynamicInstallButton(appDetails: app, selectedVersionIndex: compatibleIndex ?? 0, buttonStyle: "Main")
             }
             
             if showFullMode {
                 let screenshots = app.screenshotURLs ?? []
-                if(screenshots.count > 0 ) {
+                if !screenshots.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {
                             ForEach(screenshots.indices, id: \.self) { index in
-                                KFImage(URL(string: screenshots[index]))
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                                    .frame(height: 250)
-                                    .clipShape(RoundedRectangle(cornerRadius: 15))
+                                if let url = URL(string: screenshots[index]) {
+                                    KFImage(url)
+                                        .setProcessor(DownsamplingImageProcessor(size: CGSize(width: 500, height: 500)))
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                        .frame(width: 160, height: 250)
+                                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                }
                             }
                         }
-                        .padding(.horizontal, 10)
+                        .padding(.horizontal, 4)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.init(top: 10, leading: 15, bottom: 10, trailing: 15))
-        // Modern kart gorunumu: yuvarlak, surekli (continuous) kose; sistem
-        // arka plan rengiyle acik/koyu temaya uyum saglar.
+        .padding(.init(top: 11, leading: 12, bottom: 11, trailing: 12))
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(UIColor.secondarySystemBackground))
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(UIColor.secondarySystemGroupedBackground))
         )
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .listRowBackground(Color.clear)
         .contextMenu {
-            // Not: Button(role:) iOS 15+ oldugu icin (deployment target 14.0)
-            // rol kullanilmiyor; menu ogesi sade Button olarak ekleniyor.
             Button(action: {
-                // Isim + bundle id bazli gizleme: guncelleme adi degistirse
-                // bile uygulama gizli kalir. Kayitlar kullanicinin actigi
-                // gizli listesinden geri alinabilir.
                 HiddenAppsManager.shared.hide(name: app.name, bundleId: app.bundleIdentifier)
             }) {
                 Label("HIDE_APP", systemImage: "eye.slash")

@@ -7,7 +7,6 @@
 
 import SwiftUI
 import Kingfisher
-import SwipeActions
 
 struct RepoCell: View {
     @EnvironmentObject var userSettings: UserSettings
@@ -16,88 +15,83 @@ struct RepoCell: View {
     let removeRepos: (Set<UUID>) -> Void
     
     var body: some View {
-        SwipeView {
-            HStack {
-                let iconSize : CGFloat = userSettings.compactRepoView ? 35 : 48
-                
-                if(repo.data.iconURL == nil || repo.data.iconURL == "") {
+        HStack(spacing: 12) {
+            let iconSize : CGFloat = userSettings.compactRepoView ? 38 : 50
+            
+            Group {
+                if let iconURL = repo.data.iconURL, !iconURL.isEmpty,
+                   let url = URL(string: iconURL) {
+                    KFImage(url)
+                        .setProcessor(DownsamplingImageProcessor(size: CGSize(width: 120, height: 120)))
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                } else {
                     Image("MissingRepo")
                         .resizable()
-                        .frame(width: iconSize, height: iconSize)
-                        .clipShape(RoundedRectangle(cornerRadius: 25))
-                        .padding(.trailing, 7)
-                } else {
-                    KFImage(URL(string: repo.data.iconURL ?? ""))
-                        .resizable()
-                        .frame(width: iconSize, height: iconSize)
-                        .clipShape(RoundedRectangle(cornerRadius: 25))
-                        .padding(.trailing, 7)
+                        .aspectRatio(contentMode: .fit)
                 }
-                
-                VStack(alignment: .leading) {
-                    Text(repo.data.name ?? "UNNAMED_REPO")
-                    if (!userSettings.compactRepoView) {
-                        CollapsibleText(text: repo.url, isExpanded: .constant(false), maxLines: 2)
-                            .font(.caption)
-                            .foregroundColor(.gray)
-                    }
-                }
-                
-                Spacer()
-                
-                VStack(alignment: .center) {
-                    Text("\(repo.data.apps.count)")
-                        .font(.callout)
-                        .foregroundColor(.gray)
-                        .opacity(0.75)
-                }
-                .padding(.trailing, 15)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.init(top: 10, leading: 15, bottom: 10, trailing: 15))
-            .background(
-                NavigationLink("", destination: SourceView(repo: repo.data))
-                    .padding(.trailing, 15)
-//                    .opacity(0)
+            .frame(width: iconSize, height: iconSize)
+            .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.23, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: iconSize * 0.23, style: .continuous)
+                    .stroke(Color.primary.opacity(0.06), lineWidth: 0.5)
             )
-            .background(
-                Color.white.opacity(0.001)
-            )
-            .contextMenu
-            {
-                Button(action: {
-                    UIPasteboard.general.string = repo.url
-                }, label:
-                        {
-                    Text("COPY_REPO_URL")
-                })
-                Button(action: {
-                    UIPasteboard.general.string = reposEncode(reposUrl: [repo.url])
-                }, label:
-                        {
-                    Text("COPY_REPO_BASE_URL")
-                })
-                Button(action: {
-                    withAnimation {
-                        removeRepos([repo.id])
-                    }
-                }, label:
-                        {
-                    Text("DELETE_REPO")
-                })
-            }
-        } trailingActions: { _ in
-            SwipeAction(systemImage: "trash", backgroundColor: .pink, highlightOpacity: 1) {
-                withAnimation {
-                    removeRepos([repo.id])
+            
+            VStack(alignment: .leading, spacing: 3) {
+                Text(repo.data.name ?? "UNNAMED_REPO")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                if !userSettings.compactRepoView {
+                    CollapsibleText(text: repo.url, isExpanded: .constant(false), maxLines: 2)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
             }
-            .allowSwipeToTrigger()
+            
+            Spacer(minLength: 6)
+            
+            Text("\(repo.data.apps.count)")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundColor(Color("AccentColor"))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(
+                    Capsule().fill(Color("AccentColor").opacity(0.12))
+                )
         }
-        .swipeActionsStyle(.mask)
-        .swipeMinimumDistance(35)
-        .swipeActionCornerRadius(0)
-        .swipeSpacing(0)
-        .swipeActionsMaskCornerRadius(0)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(UIColor.secondarySystemGroupedBackground))
+        )
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .listRowBackground(Color.clear)
+        .background(
+            NavigationLink("", destination: SourceView(repo: repo.data))
+                .opacity(0)
+        )
+        // Yanliga gibi kaydirip silme ozelligi kaldirildi; silme yalnizca
+        // bilincli olarak "Edit" veya uzun basma menusu ile yapilir.
+        .contextMenu {
+            Button(action: {
+                UIPasteboard.general.string = repo.url
+            }) {
+                Label("COPY_REPO_URL", systemImage: "doc.on.doc")
+            }
+            Button(action: {
+                UIPasteboard.general.string = reposEncode(reposUrl: [repo.url])
+            }) {
+                Label("COPY_REPO_BASE_URL", systemImage: "link")
+            }
+            Button(action: {
+                removeRepos([repo.id])
+            }) {
+                Label("DELETE_REPO", systemImage: "trash")
+            }
+        }
     }
 }

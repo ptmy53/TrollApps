@@ -20,18 +20,18 @@ public struct AppStoreStyle: ButtonStyle {
         let (foregroundColor, fill) = colors(forType: type)
 
         configuration.label
-            .font(Font.body.weight(.semibold))
-            .foregroundColor(dissabled ? Color.accentColor : foregroundColor)
-            .padding(.vertical, 5)
-            .padding(.horizontal, 18)
+            .font(.system(size: 13, weight: .bold, design: .rounded))
+            .foregroundColor(dissabled ? Color.secondary : foregroundColor)
+            .padding(.horizontal, 14)
             .frame(height: 30, alignment: .center)
-            .frame(minWidth: 80)
+            .frame(minWidth: 78)
             .background(
-                RoundedRectangle(cornerRadius: 14.0, style: .continuous)
+                Capsule()
                     .fill(fill)
-                    .opacity(dissabled ? 0.4 : type == "blue" || type == "pink" ? 1 : 0.2)
+                    .opacity(dissabled ? 0.35 : (type == "blue" || type == "pink" ? 1 : 0.16))
             )
-            .opacity(configuration.isPressed ? 0.6 : 1.0)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -48,51 +48,30 @@ public struct LongButtonStyle: ButtonStyle {
         let (foregroundColor, fill) = colors(forType: type)
 
         configuration.label
-            .font(Font.body.weight(.semibold))
-            .foregroundColor(dissabled ? Color.accentColor : foregroundColor)
-            .padding(.vertical, 5)
+            .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .foregroundColor(dissabled ? Color.secondary : foregroundColor)
             .padding(.horizontal, 18)
             .frame(height: 50, alignment: .center)
-            .frame(width: 350)
+            .frame(maxWidth: 350)
             .background(
-                // Modern dolgu: birincil islemler (Guncelle/Kur) vurgu renginin
-                // yumusak dikey gecisiyle boyanir.
-                RoundedRectangle(cornerRadius: 14.0, style: .continuous)
-                    .fill(buttonFill(forType: type))
-                    .opacity(dissabled ? 0.4 : type == "blue" || type == "pink" ? 1 : 0.2)
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(fill)
+                    .opacity(dissabled ? 0.35 : (type == "blue" || type == "pink" ? 1 : 0.16))
             )
-            .opacity(configuration.isPressed ? 0.6 : 1.0)
-    }
-
-    private func buttonFill(forType type: String) -> Color {
-        if type == "blue" && !dissabled {
-            return Color("AccentColor")
-        }
-        if type == "pink" && !dissabled {
-            return Color.pink
-        }
-        return colors(forType: type).1
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
 private func colors(forType type: String) -> (Color, Color) {
-    var foregroundColor : Color
-    var fill : Color
-
     switch type {
     case "blue":
-        foregroundColor = Color.white
-        fill = Color("AccentColor")
-    case "gray":
-        foregroundColor = Color.accentColor
-        fill = Color.gray
+        return (.white, Color("AccentColor"))
     case "pink":
-        foregroundColor = Color.white
-        fill = Color.pink
+        return (.white, Color.pink)
+    case "gray":
+        return (Color("AccentColor"), Color("AccentColor"))
     default:
-        foregroundColor = Color.accentColor
-        fill = Color.gray
+        return (Color("AccentColor"), Color("AccentColor"))
     }
-
-    return (foregroundColor, fill)
 }

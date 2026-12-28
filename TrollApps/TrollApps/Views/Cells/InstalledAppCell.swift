@@ -17,17 +17,18 @@ struct InstalledAppCell: View {
         HStack(alignment: .top) {
             Image(uiImage: app.icon)
                 .resizable()
-                .frame(width: 48, height: 48)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .padding(.trailing, 8)
-            VStack(alignment: .leading) {
+                .frame(width: 50, height: 50)
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .padding(.trailing, 10)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(app.name)
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
                 Text(app.id)
-                    .font(.caption)
-                    .foregroundColor(.gray)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
                 CollapsibleText(text: app.version , isExpanded: .constant(false), maxLines: 1)
                     .font(.caption)
-                    .foregroundColor(.gray)
+                    .foregroundColor(.secondary)
             }
             Spacer()
                                     
@@ -45,8 +46,8 @@ struct InstalledAppCell: View {
         // Modern kart gorunumu: yuvarlak, surekli kose, sistem arka plan rengi.
         .padding(.init(top: 10, leading: 15, bottom: 10, trailing: 15))
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(UIColor.secondarySystemBackground))
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(UIColor.secondarySystemGroupedBackground))
         )
         .padding(.horizontal, 8)
         .padding(.vertical, 4)

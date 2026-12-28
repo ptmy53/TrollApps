@@ -18,7 +18,6 @@ struct SourcesView: View {
     @State private var failedMultiSelection = Set<UUID>()
     
     @State private var showFailed: Bool = false
-
     @State private var editMode: EditMode = .inactive
         
     var body: some View {
@@ -28,69 +27,68 @@ struct SourcesView: View {
                     ForEach(repos.sorted(by: { $0.data.name ?? "UNNAMED_REPO" < $1.data.name ?? "UNNAMED_REPO" })) { repo in
                         RepoCell(repo: repo, removeRepos: removeRepos)
                             .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
                     }
                 }
                 .listStyle(PlainListStyle())
+                .background(Color(UIColor.systemGroupedBackground))
                 .navigationTitle("REPOS")
                 .onDisappear {
                     repoMultiSelection.removeAll()
                 }
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
-                        if(editMode == .inactive) {
-                            Button("Edit") {
-                                editMode = .active
-                            }
+                        if editMode == .inactive {
+                            Button("Edit") { editMode = .active }
                         } else {
-                            Button("Done") {
-                                editMode = .inactive
-                            }
+                            Button("Done") { editMode = .inactive }
                         }
                     }
                     ToolbarItem(placement: .topBarLeading) {
-                        if repoMultiSelection.count == 0 {
-                            if badRepos.count > 0 {
-                                Button(action: {
-                                    showFailed.toggle()
-                                }) {
-                                    Image(systemName: "exclamationmark.triangle")
-                                        .foregroundColor(.pink)
-                                }
+                        if repoMultiSelection.count == 0 && badRepos.count > 0 {
+                            Button(action: { showFailed.toggle() }) {
+                                Image(systemName: "exclamationmark.triangle")
+                                    .foregroundColor(.pink)
                             }
                         }
                     }
-                    
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
                         if repoMultiSelection.count > 0 {
+                            // Metin (satir satir URL) olarak disa aktar.
                             Button(action: {
-                                let selectedUrls = repos.filter { repo in repoMultiSelection.contains(repo.id) }.map { $0.url }
-                                UIPasteboard.general.string = reposEncode(reposUrl: selectedUrls)
-                                
+                                let selectedUrls = repos.filter { repoMultiSelection.contains($0.id) }.map { $0.url }
+                                UIPasteboard.general.string = selectedUrls.joined(separator: "\n")
                                 alertManager.showAlert(
                                     title: Text(LocalizedStringKey("COPIED_REPOS_TO_CLIPBOARD")),
-                                    body: Text(LocalizedStringKey(""))
+                                    body: Text("")
                                 )
-
+                            }) {
+                                Image(systemName: "doc.text")
+                            }
+                            // Klasik repo[] (base64) disa aktar.
+                            Button(action: {
+                                let selectedUrls = repos.filter { repoMultiSelection.contains($0.id) }.map { $0.url }
+                                UIPasteboard.general.string = reposEncode(reposUrl: selectedUrls)
+                                alertManager.showAlert(
+                                    title: Text(LocalizedStringKey("COPIED_REPOS_TO_CLIPBOARD")),
+                                    body: Text("")
+                                )
                             }) {
                                 Text("EXPORT")
                             }
-                        }
-                    }
-                    
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if repoMultiSelection.count > 0 {
                             Button(action: {
-                                withAnimation {
-                                    removeRepos(repoIds: repoMultiSelection)
-                                }
+                                removeRepos(repoIds: repoMultiSelection)
                             }) {
                                 Text("DELETE")
-                                    .foregroundColor(Color.pink)
+                                    .foregroundColor(.pink)
                             }
-                        }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if repoMultiSelection.count == 0 {
+                        } else {
+                            // Ice aktar: metin / coklu URL / repo[] paketi yapistirilir.
+                            NavigationLink(destination: AddSourceView(onDismiss: {
+                                updateUI()
+                            }, prefillFromClipboard: true)) {
+                                Image(systemName: "square.and.arrow.down")
+                            }
                             NavigationLink(destination: AddSourceView(onDismiss: {
                                 updateUI()
                             })) {
@@ -98,101 +96,107 @@ struct SourcesView: View {
                             }
                         }
                     }
-                }.environment(\.editMode, $editMode)
+                }
+                .environment(\.editMode, $editMode)
             } else if badRepos.count > 0 {
                 List(badRepos, selection: $failedMultiSelection) { badRepo in
-                    withAnimation {
-                        BadRepoCell(badRepo: badRepo, removeBadRepos: removeBadRepos)
-                            .listRowInsets(EdgeInsets())
-                    }
+                    BadRepoCell(badRepo: badRepo, removeBadRepos: removeBadRepos)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
                 .listStyle(PlainListStyle())
+                .background(Color(UIColor.systemGroupedBackground))
                 .navigationTitle("BROKEN_REPOS")
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        if(editMode == .inactive) {
-                            Button("Edit") {
-                                editMode = .active
-                            }
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        if editMode == .inactive {
+                            Button("Edit") { editMode = .active }
                         } else {
-                            Button("Done") {
-                                editMode = .inactive
-                            }
+                            Button("Done") { editMode = .inactive }
                         }
                     }
                     ToolbarItem(placement: .topBarLeading) {
                         if failedMultiSelection.count == 0 {
-                            Button(action: {
-                                showFailed.toggle()
-                            }) {
+                            Button(action: { showFailed.toggle() }) {
                                 Image(systemName: "arrow.backward")
                             }
                         }
                     }
-                    
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
                         if failedMultiSelection.count > 0 {
                             Button(action: {
-                                let selectedUrls = repos.filter { repo in failedMultiSelection.contains(repo.id) }.map { $0.url }
-                                UIPasteboard.general.string = reposEncode(reposUrl: selectedUrls)
-                                
+                                let selectedUrls = badRepos.filter { failedMultiSelection.contains($0.id) }.map { $0.url }
+                                UIPasteboard.general.string = selectedUrls.joined(separator: "\n")
                                 alertManager.showAlert(
                                     title: Text(LocalizedStringKey("COPIED_REPOS_TO_CLIPBOARD")),
-                                    body: Text(LocalizedStringKey(""))
+                                    body: Text("")
                                 )
-
                             }) {
-                                Text("EXPORT")
+                                Image(systemName: "doc.text")
                             }
-                        }
-                    }
-                    
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if failedMultiSelection.count > 0 {
                             Button(action: {
                                 removeBadRepos(badRepoIds: failedMultiSelection)
                             }) {
                                 Text("DELETE")
-                                    .foregroundColor(Color.pink)
+                                    .foregroundColor(.pink)
+                            }
+                        } else {
+                            NavigationLink(destination: AddSourceView(onDismiss: {
+                                updateUI()
+                            }, prefillFromClipboard: true)) {
+                                Image(systemName: "square.and.arrow.down")
                             }
                         }
                     }
-                }.environment(\.editMode, $editMode)
+                }
+                .environment(\.editMode, $editMode)
             }
         }
         .navigationViewStyle(.stack)
         .onAppear {
-            withAnimation {
-                if !repoManager.hasFetchedRepos {
-                    repoManager.fetchRepos()
-                }
-                
-                updateUI()
+            if !repoManager.hasFetchedRepos {
+                repoManager.fetchRepos()
             }
+            updateUI()
         }
         .onOpenURL { url in
             if url.absoluteString.hasPrefix("trollapps://add?url=") {
-                if let repoURL = url.queryParameters?["url"] {
-                    if repoURL != "" {
-                        
-                        if (repoManager.RepoList.contains(repoURL)) {
-                            
+                if let repoURL = url.queryParameters?["url"], !repoURL.isEmpty {
+                    let urls = parseSourceURLs(from: repoURL)
+                    let newUrls = urls.filter { !repoManager.RepoList.map({ $0.lowercased() }).contains($0.lowercased()) }
+                    if urls.isEmpty {
+                        alertManager.showAlert(
+                            title: Text(LocalizedStringKey("NO_VALID_SOURCES")),
+                            body: Text(LocalizedStringKey("BULK_ADD_TOOLTIP"))
+                        )
+                    } else if newUrls.count != urls.count {
+                        alertManager.showAlert(
+                            title: Text(LocalizedStringKey("DUPLICATE_REPO")),
+                            body: Text(LocalizedStringKey("ALREADY_ON_REPO_LIST"))
+                        )
+                    } else if newUrls.count > 1 {
+                        alertManager.showAlert(
+                            title: Text(String(format: NSLocalizedString("CONFIRM_BULK_ADD %d", comment: ""), newUrls.count)),
+                            body: Text("BULK_ADD_CONFIRM_TOOLTIP"),
+                            showButtons: false
+                        )
+                        repoManager.addRepos(newUrls, alertManager: alertManager) { added, failed in
+                            alertManager.isAlertPresented = false
+                            updateUI()
                             alertManager.showAlert(
-                                title: Text(LocalizedStringKey("DUPLICATE_REPO")),
-                                body: Text(LocalizedStringKey("ALREADY_ON_REPO_LIST"))
+                                title: Text(LocalizedStringKey("SUCCESS")),
+                                body: Text(String(format: NSLocalizedString("ADDED_REPOS_SUMMARY %d %d", comment: ""), added, failed))
                             )
-
-                        } else {
-                            alertManager.showAlert(
-                                title: Text(LocalizedStringKey("ADDING_REPO")),
-                                body: Text(LocalizedStringKey("PLEASE_WAIT")),
-                                showButtons: false
-                            )
-                                                            
-                            repoManager.addRepo(repoURL, alertManager: alertManager) {
-                                alertManager.isAlertPresented = false
-                                updateUI()
-                            }
+                        }
+                    } else {
+                        alertManager.showAlert(
+                            title: Text(LocalizedStringKey("ADDING_REPO")),
+                            body: Text(LocalizedStringKey("PLEASE_WAIT")),
+                            showButtons: false
+                        )
+                        repoManager.addRepos(newUrls, alertManager: alertManager) { _, _ in
+                            alertManager.isAlertPresented = false
+                            updateUI()
                         }
                     }
                 }

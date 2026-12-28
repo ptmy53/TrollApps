@@ -1,66 +1,73 @@
-# TrollApps 2.6
+# TrollApps 2.7
 
 ## English
 
-### What's new in 2.6
+### What's new in 2.7
 
-- **Hidden apps stay hidden everywhere.** Previously the Hide option only
-  filtered the Browse list, so an app you hid could still show up on the
-  Featured page (the page the app opens on), inside a repo's app list and in
-  the What's New feed — especially after an update arrived. Hiding is now
-  applied to every app list:
-  - Featured (Öne Çıkanlar)
-  - Browse (both the Updates and All Apps sections, including search)
-  - Repo detail (source) lists
-  - What's New update groups
-- **Hiding is tied to the bundle ID as well as the name.** If a repo update
-  changes an app's display name, the app still stays hidden instead of
-  creeping back into the lists. Apps that share the same name are still
-  hidden together.
-- **Existing hidden list is preserved.** Entries from the previous version are
-  migrated automatically, and their bundle IDs are learned from your repos on
-  the next scan.
-- **Unhide only from the hidden list.** The eye-slash button in Browse still
-  opens Hidden apps; tapping an entry brings back every copy with that name.
-  Updates no longer make a hidden app reappear.
-- All 2.5 features are included: event-based What's New grouped by scan time,
-  pull-to-refresh rescan, foreground rescan, versioned releases and the modern
-  card UI.
+- **Dedicated Updates tab.** Updates are no longer mixed into Browse. A separate
+  **Updates** bottom tab shows only compatible updates, and it is the tab opened
+  at launch.
+- **Reliable hiding.** Hidden apps are filtered consistently across Updates,
+  Browse, Featured, repo details and What's New using case-insensitive name and
+  bundle ID matching with O(1) lookup. Renamed apps stay hidden; unhide from the
+  eye-slash menu (including "Unhide All").
+- **Bulk source import.** Paste 20+ source URLs (newline / comma / space
+  separated, or a `repo[...]` bundle) in **Add Sources**. You get a confirmation
+  ("20 sources will be added"), and on approval each source is verified and
+  added individually. Clipboard paste uses the same bulk parser.
+- **Import & Export as text.** The Sources toolbar now includes an **Import**
+  button (pre-fills your clipboard) and a plain-text **Export** (one URL per
+  line) alongside the classic `repo[...]` export.
+- **No accidental swipe deletion.** Swipe-left-to-delete on repositories has
+  been removed. Deleting is still available via Edit mode or the long-press menu.
+- **Performance.** Installed-app enumeration, repo fetching (max 6 concurrent
+  requests), JSON decoding, version-bound resolution, hidden lookups and What's
+  New grouping were moved/cached to eliminate UI freezes. Kingfisher image cache
+  limits and downsampling were added, and the permanent background blur was
+  removed.
+- **Modern UI & no Discord prompt.** Refreshed cards, rounded typography, pill
+  buttons, badges and tab bar. The "Join our Discord" button and Discord page
+  have been removed.
 
 ### Install
 1. Download `TrollApps-updates.ipa` below.
 2. Open TrollStore → **+/Install IPA** and pick the file.
-3. Restart TrollApps.
+3. Restart TrollApps. Bundle ID is unchanged (`org.resonance.store`), so your
+   repos and settings are preserved.
 
 ## Türkçe
 
-### 2.6'da yenilikler
+### 2.7'de yenilikler
 
-- **Gizlenen uygulamalar artık her yerde gizli kalıyor.** Önceden "Gizle"
-  yalnızca Gözat listesini filtreliyordu; gizlediğiniz uygulama Öne Çıkanlar
-  sayfasında (uygulamanın açıldığı sayfa), depo detay listesinde ve Yenilikler
-  akışında görünmeye devam edebiliyordu — özellikle bir güncelleme geldiğinde.
-  Gizleme artık tüm uygulama listelerine uygulanıyor:
-  - Öne Çıkanlar
-  - Gözat (Güncellemeler ve Tüm Uygulamalar bölümleri, arama dahil)
-  - Depo (kaynak) detay listeleri
-  - Yenilikler güncelleme grupları
-- **Gizleme, ismin yanında bundle ID ile de eşleşiyor.** Bir güncelleme
-  uygulamanın görünen adını değiştirse bile uygulama gizli kalır, listelere
-  geri dönmez. Aynı isme sahip uygulamalar yine birlikte gizlenir.
-- **Mevcut gizli listeniz korunuyor.** Önceki sürümdeki kayıtlar otomatik
-  taşınır; bundle ID'leri bir sonraki taramada repolarınızdan öğrenilir.
-- **Geri alma yalnızca gizli listesinden.** Gözat'taki göz-kapalı düğmesi
-  Gizlenen uygulamalar ekranını açar; bir kayda dokunmak o isimdeki tüm
-  kopyaları geri getirir. Güncellemeler artık gizli uygulamayı geri çıkarmaz.
-- 2.5'teki tüm özellikler dahil: tarama saatine göre gruplanan olay tabanlı
-  Yenilikler, aşağı çekerek yeniden tarama, ön plana dönüşte tarama sürüm
-  numaralı yayınlar ve modern kart arayüzü.
+- **Ayrı Güncellemeler sekmesi.** Güncellemeler artık Gözat listesine karışmıyor;
+  yalnızca uyumlu güncellemeleri gösteren kendi alt sekmesinde ve uygulama
+  açıldığında ilk açılan sekmede yer alıyor.
+- **Gizleme sorunu çözüldü.** Gizlenen uygulamalar Güncellemeler, Gözat, Öne
+  Çıkanlar, kaynak detayı ve Yenilikler listelerinin tamamında isim + bundle ID
+  ile tutarlı ve hızlı şekilde filtrelenir. Adı değişen uygulama gizli kalır;
+  göz-kapalı menüsünden (ve "Tümünü Geri Göster" ile) geri alınabilir.
+- **Toplu kaynak ekleme.** Kaynak Ekle ekranına 20+ URL yapıştırın (satır,
+  virgül veya boşlukla ayrılmış ya da `repo[...]` paketi). "20 kaynak eklenecek"
+  onayı çıkar; onayladığınızda her kaynak ayrı ayrı doğrulanıp eklenir.
+  Panodan ekle de aynı toplu ayrıştırıcıyı kullanır.
+- **Metin içe/dışa aktarma.** Kaynaklar araç çubuğuna **İçe Aktar** (panoyu
+  otomatik doldurur) ve satır satır düz metin **Dışa Aktar** eklendi; klasik
+  `repo[...]` dışa aktarma korundu.
+- **Yanlışlıkla silme yok.** Kaynakları sola kaydırarak silme özelliği kaldırıldı.
+  Silme işlemi Düzenle modu veya uzun basma menüsüyle bilinçli olarak yapılır.
+- **Performans.** Yüklü uygulamaların okunması, kaynak indirme (en fazla 6
+  eşzamanlı istek), JSON çözümleme, sürüm uyumluluğu, gizli liste kontrolü ve
+  Yenilikler gruplaması önbellek/arka plan ile optimize edildi. Görsel önbellek
+  sınırı ve küçültme eklendi, sürekli arka plan bulanıklığı kaldırıldı.
+- **Modern arayüz ve Discord kaldırıldı.** Yenilenen kartlar, yuvarlak yazı
+  tipi, hap dugmeler ve sekme çubuğu. "Discord'umuza katılın" düğmesi ve
+  Discord sayfası kaldırıldı.
 
 ### Kurulum
 1. Aşağıdaki `TrollApps-updates.ipa` dosyasını indirin.
 2. TrollStore → **+/Install IPA** ile dosyayı seçin.
-3. TrollApps'i yeniden başlatın.
+3. TrollApps'i yeniden başlatın. Bundle ID değişmediği için mevcut kaynaklarınız
+   ve ayarlarınız korunur.
 
 ---
 

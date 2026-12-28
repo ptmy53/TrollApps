@@ -21,14 +21,6 @@ struct SettingsView: View {
     var body: some View {
         VStack {
             Form {
-                Section {
-                    Button("JOIN_OUR_DISCORD") {
-                        openURL(URL(string: "https://discord.gg/PrF6XqpGgX")!)
-                    }
-                    .buttonStyle(LongButtonStyle(type: "pink", dissabled: false))
-                }
-                .listRowBackground(Color(UIColor.systemGroupedBackground))
-                
                 Section(header: Text("OPTIONS"), footer: Text("CLEAR_CACHE_TOOLTIP")) {
                     
                     Button(action: {
@@ -108,6 +100,7 @@ struct SettingsView: View {
                     }
                     Button("Show \"Whats New\" Popup") {
                         UserDefaults.standard.set("", forKey: "appVersion")
+                        UserDefaults.standard.set(true, forKey: "forceWhatsNew")
                         
                         alertManager.showAlert(
                             title: Text("The app will close."),
@@ -332,7 +325,7 @@ struct SettingsView: View {
                 
                 Section(header: Text("HELP_THE_PROJECT")) {
                     Button("REPORT_A_BUG") {
-                        openURL(URL(string: "https://discord.gg/PrF6XqpGgX")!)
+                        openURL(URL(string: "https://github.com/TheResonanceTeam/TrollApps/issues")!)
                     }.foregroundColor(Color.pink)
                     Button("JSON_TEMPLATE") {
                         openURL(URL(string: "https://raw.githubusercontent.com/TheResonanceTeam/.default-sources/main/haxi0_2.0.json")!)

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 @main
 struct TrollAppsApp: App {
@@ -20,6 +21,16 @@ struct TrollAppsApp: App {
     // taramamak icin son taramadan 60 saniye gecmesi beklenir.
     @Environment(\.scenePhase) private var scenePhase
     @State private var lastForegroundScan: Date = .distantPast
+
+    init() {
+        // Gorsel onbellegi sinirla: cok sayida repo ikonu bellegi doldurup
+        // arayuzu dondurmesin.
+        ImageCache.default.memoryStorage.config.totalCostLimit = 50 * 1024 * 1024
+        ImageCache.default.memoryStorage.config.countLimit = 150
+        ImageCache.default.diskStorage.config.sizeLimit = 200 * 1024 * 1024
+        URLCache.shared.memoryCapacity = 20 * 1024 * 1024
+        URLCache.shared.diskCapacity = 100 * 1024 * 1024
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -50,7 +61,8 @@ struct TrollAppsApp: App {
                 // (en az 60 sn sonra) yeniden tara.
                 guard Date().timeIntervalSince(lastForegroundScan) > 60 else { return }
                 lastForegroundScan = Date()
-                repoManager.fetchRepos()
+                repoManager.refreshInstalledApps()
+                repoManager.fetchRepos(force: true)
             }
         }
     }

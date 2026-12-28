@@ -35,6 +35,8 @@ struct NewsView: View {
     @ObservedObject private var hiddenApps = HiddenAppsManager.shared
 
     @State private var isRefreshing = false
+    // Gruplama her govde ciziminde degil, yalnizca veri degistiginde hesaplanir.
+    @State private var cachedGroups: [NewsGroup] = []
 
     var body: some View {
         NavigationView {
@@ -51,6 +53,11 @@ struct NewsView: View {
                 .onChange(of: news.lastScan) { _ in
                     isRefreshing = false
                 }
+                .onAppear { cachedGroups = computeGroups() }
+                .onChange(of: news.events) { _ in cachedGroups = computeGroups() }
+                .onChange(of: repoManager.allApps) { _ in cachedGroups = computeGroups() }
+                .onChange(of: hiddenApps.entries) { _ in cachedGroups = computeGroups() }
+                .onChange(of: hiddenApps.names) { _ in cachedGroups = computeGroups() }
         }
         .navigationViewStyle(.stack)
     }
@@ -67,12 +74,12 @@ struct NewsView: View {
 
     private var newsList: some View {
         List {
-            if groups.isEmpty {
+            if cachedGroups.isEmpty {
                 Text("NO_NEW_APPS")
                     .font(.caption)
                     .foregroundColor(.gray)
             } else {
-                ForEach(groups) { group in
+                ForEach(cachedGroups) { group in
                     Section(header: header(for: group)) {
                         ForEach(group.items) { item in
                             NewsRow(app: item.app, event: item.event)
@@ -109,7 +116,7 @@ struct NewsView: View {
     private func refreshNow() {
         guard !isRefreshing else { return }
         isRefreshing = true
-        repoManager.fetchRepos()
+        repoManager.fetchRepos(force: true)
         // Tarama 20 saniye içinde bitmezse göstergeyi kapat.
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
             isRefreshing = false
@@ -121,7 +128,7 @@ struct NewsView: View {
     private func performRefresh() async {
         let before = news.lastScan
         isRefreshing = true
-        repoManager.fetchRepos()
+        repoManager.fetchRepos(force: true)
 
         var waited = 0
         while news.lastScan <= before && waited < 40 {
@@ -136,16 +143,14 @@ struct NewsView: View {
 
     // Olaylari tarama saatine gore gruplar. En yeni grup ustte; son 30 gunun
     // kayitlari, en fazla 20 grup gosterilir.
-    private var groups: [NewsGroup] {
+    private func computeGroups() -> [NewsGroup] {
         guard !news.events.isEmpty else { return [] }
 
         // bundle id -> guncel uygulama (detay sayfasi ve ikon icin).
         var appsById: [String: Application] = [:]
-        for repo in repoManager.ReposData {
-            for app in repo.data.apps {
-                if let id = app.bundleIdentifier, appsById[id] == nil {
-                    appsById[id] = app
-                }
+        for app in repoManager.allApps {
+            if let id = app.bundleIdentifier, appsById[id] == nil {
+                appsById[id] = app
             }
         }
 
@@ -194,19 +199,21 @@ private struct NewsRow: View {
     var body: some View {
         NavigationLink(destination: AppDetailsView(appDetails: app)) {
             HStack(alignment: .top) {
-                if app.iconURL != "" {
-                    KFImage(URL(string: app.iconURL))
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .padding(.trailing, 10)
-                } else {
-                    Image("MissingApp")
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .padding(.trailing, 10)
+                Group {
+                    if !app.iconURL.isEmpty, let url = URL(string: app.iconURL) {
+                        KFImage(url)
+                            .setProcessor(DownsamplingImageProcessor(size: CGSize(width: 120, height: 120)))
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                    } else {
+                        Image("MissingApp")
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                    }
                 }
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(.trailing, 10)
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {

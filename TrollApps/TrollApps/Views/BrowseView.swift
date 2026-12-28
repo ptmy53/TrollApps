@@ -6,138 +6,176 @@
 //
 
 import SwiftUI
+import Kingfisher
 
+// MARK: - Ortak uygulama listesi satirlari
 struct AppListView: View {
     var apps: [Application]
     var showFullMode: Bool
-
-    @EnvironmentObject var repoManager: RepositoryManager
-
-    // Gizleme kayitlari degisince liste aninda yenilensin.
-    @ObservedObject private var hiddenApps = HiddenAppsManager.shared
-    @State private var showHiddenApps = false
-
-    // Liste bolunmesi (guncelleme / diger) her govde degerlendirmesinde yeniden
-    // hesaplanmamasi icin bellekte tutulur; yukaridaki onChange tetikleyicileri
-    // yalnizca gerektiginde yeniler.
-    @State private var updateApps: [Application] = []
-    @State private var otherApps: [Application] = []
+    var emptyText: String? = nil
 
     var body: some View {
         List {
-            Section(header: Text("UPDATES")
-                .font(.caption.bold())
-                .foregroundColor(Color("AccentColor"))) {
-                if updateApps.isEmpty {
-                    Text("NO_UPDATES")
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                } else {
-                    ForEach(updateApps, id: \.self) { app in
-                        AppCell(app: app, showFullMode: showFullMode)
-                            .listRowInsets(EdgeInsets())
+            if apps.isEmpty, let emptyText = emptyText {
+                HStack {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle")
+                            .font(.system(size: 28))
+                            .foregroundColor(Color("AccentColor").opacity(0.7))
+                        Text(emptyText)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
                     }
+                    .padding(.vertical, 36)
+                    Spacer()
                 }
-            }
-
-            Section(header: Text("ALL_APPS")
-                .font(.caption.bold())
-                .foregroundColor(Color("AccentColor"))) {
-                ForEach(otherApps, id: \.self) { app in
+                .listRowBackground(Color.clear)
+            } else {
+                ForEach(apps, id: \.self) { app in
                     AppCell(app: app, showFullMode: showFullMode)
                         .listRowInsets(EdgeInsets())
                 }
             }
         }
         .listStyle(PlainListStyle())
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: {
-                    showHiddenApps = true
-                }) {
-                    Image(systemName: "eye.slash")
+        .background(Color(UIColor.systemGroupedBackground))
+    }
+}
+
+// MARK: - Ayri "Guncellemeler" alt sekmesi
+// Uygulama ilk acildiginda bu sekme acilir. Guncellemeler artik Gozat
+// listesinden ayrilmis, kendi sekmesinde gosterilir.
+struct UpdatesView: View {
+    @EnvironmentObject var repoManager: RepositoryManager
+    @ObservedObject private var hiddenApps = HiddenAppsManager.shared
+    @State private var searchText = ""
+    @State private var showFullMode = false
+    @State private var showHiddenApps = false
+    @State private var isRefreshing = false
+    @State private var updateApps: [Application] = []
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                // Ust ozet karti: kac guncelleme oldugu tek bakista gorunur.
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color("AccentColor").opacity(0.16))
+                            .frame(width: 40, height: 40)
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(Color("AccentColor"))
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("UPDATES_TAB")
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                        Text(String(format: NSLocalizedString("UPDATES_COUNT %d", comment: ""), updateApps.count))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                    if !repoManager.hasFinishedFetchingRepos {
+                        ProgressView()
+                            .scaleEffect(0.8)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Color(UIColor.secondarySystemGroupedBackground))
+
+                if #available(iOS 15.0, *) {
+                    AppListView(apps: filteredApps, showFullMode: showFullMode, emptyText: "NO_UPDATES")
+                        .searchable(text: $searchText, prompt: Text("SEARCH"))
+                        .refreshable { await performRefresh() }
+                } else {
+                    SearchBar(searchText: $searchText)
+                    AppListView(apps: filteredApps, showFullMode: showFullMode, emptyText: "NO_UPDATES")
                 }
             }
-        }
-        .sheet(isPresented: $showHiddenApps) {
-            HiddenAppsView()
-        }
-        .onAppear {
-            recomputeLists(apps)
-        }
-        .onChange(of: apps) { newValue in
-            recomputeLists(newValue)
-        }
-        // Uygulama Sirasi her degistiginde (Guncelleme eklenmesi vs.) tum liste
-        // yeniden hesaplanip arayuz donuyordu; hiz icin bolunme yalnizca bu
-        // tetikleyicilerde bir kez yapilir.
-        .onChange(of: repoManager.storeMinimumOS) { _ in
-            recomputeLists(apps)
-        }
-        .onChange(of: hiddenApps.entries) { _ in
-            recomputeLists(apps)
-        }
-    }
-
-    // Guncellemesi olan ve diger uygulamalar; bir kez hesaplanir, liste
-    // degistikce ya da iOS/App Store siniri degistikce yenilenir.
-    private func recomputeLists(_ allApps: [Application]) {
-        updateApps = allApps
-            .filter { !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier) && isUpdateAvailable($0) }
-            .sorted { $0.name < $1.name }
-        otherApps = allApps
-            .filter { !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier) && !isUpdateAvailable($0) }
-            .sorted { $0.name < $1.name }
-    }
-
-    /// Kurulu surumden daha yeni, cihazin iOS surumuyle uyumlu bir surum repoda varsa true.
-    private func isUpdateAvailable(_ app: Application) -> Bool {
-        guard let bundleId = app.bundleIdentifier, !bundleId.isEmpty,
-              repoManager.IsAppInstalled(bundleId) else { return false }
-
-        let latestVersion: String
-        if let versions = app.versions, !versions.isEmpty {
-            // En yeni surum cihazin iOS surumuyle uyumlu degilse, o uygulama Updates'e girmez.
-            guard let compatibleIndex = compatibleVersionIndex(versions, appMinOSVersion: app.minOSVersion, appMaxOSVersion: app.maxOSVersion) else { return false }
-
-            // Repo o surum icin sinir bildiriyorsa (ya da uyumlu daha eski bir surume dusulduyse)
-            // repo verisi kesindir; App Store degeri o zaman guncellemeyi gizlemez.
-            if shouldCheckStoreCompatibility(for: versions[compatibleIndex], in: versions, selectedIndex: compatibleIndex, appMinOSVersion: app.minOSVersion, appMaxOSVersion: app.maxOSVersion),
-               isStoreVersionIncompatible(bundleId) {
-                return false
+            .navigationTitle("UPDATES_TAB")
+            .navigationViewStyle(.stack)
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    NavigationLink(destination: SettingsView()) {
+                        Image(systemName: "slider.horizontal.3")
+                    }
+                    Button(action: { showFullMode.toggle() }) {
+                        Image(systemName: showFullMode ? "info.circle.fill" : "info.circle")
+                    }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button(action: refreshNow) {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .disabled(isRefreshing)
+                    Button(action: { showHiddenApps = true }) {
+                        Image(systemName: "eye.slash")
+                    }
+                }
             }
-
-            latestVersion = versions[compatibleIndex].version
-        } else {
-            // Surum listesi yoksa (bazi repolarda olmuyor) eski davranisa dus: asla gizleme.
-            if isStoreVersionIncompatible(bundleId) { return false }
-            latestVersion = app.version ?? ""
+            .sheet(isPresented: $showHiddenApps) {
+                HiddenAppsView()
+            }
+            .onAppear { recompute() }
+            .onChange(of: repoManager.allApps) { _ in recompute() }
+            .onChange(of: repoManager.hasFinishedFetchingRepos) { _ in recompute() }
+            .onChange(of: repoManager.storeMinimumOS) { _ in recompute() }
+            .onChange(of: repoManager.InstalledApps) { _ in recompute() }
+            .onChange(of: hiddenApps.entries) { _ in recompute() }
+            .onChange(of: hiddenApps.names) { _ in recompute() }
         }
-
-        guard !latestVersion.isEmpty else { return false }
-
-        return repoManager.showUpdateButton(version1: latestVersion, BundleID: bundleId) == 1
+        .navigationViewStyle(.stack)
     }
 
-    /// App Store'un bildirdigi minimum iOS surumu cihaza uymuyorsa true.
-    private func isStoreVersionIncompatible(_ bundleId: String) -> Bool {
-        guard let storeMinOS = repoManager.storeMinimumOS[bundleId], !storeMinOS.isEmpty else { return false }
-        return !isVersionCompatible(minOSVersion: storeMinOS, maxOSVersion: nil)
+    private var filteredApps: [Application] {
+        guard !searchText.isEmpty else { return updateApps }
+        return updateApps.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    }
+
+    // Guncelleme listesi yalnizca depo/cihaz/gizli durumu degistiginde hesaplanir.
+    private func recompute() {
+        updateApps = repoManager.allApps
+            .filter { repoManager.isUpdateAvailable($0) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private func refreshNow() {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        repoManager.fetchRepos(force: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { isRefreshing = false }
+    }
+
+    @available(iOS 15.0, *)
+    private func performRefresh() async {
+        let before = NewAppsManager.shared.lastScan
+        isRefreshing = true
+        repoManager.fetchRepos(force: true)
+        var waited = 0
+        while NewAppsManager.shared.lastScan <= before && waited < 40 {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            waited += 1
+        }
+        await MainActor.run { isRefreshing = false }
     }
 }
 
 struct BrowseView: View {
     @State private var searchText = ""
     @State private var showFullMode: Bool = false
-    @State private var apps: [Application] = []
+    @State private var showHiddenApps = false
+    @State private var otherApps: [Application] = []
     @EnvironmentObject var repoManager: RepositoryManager
+    @ObservedObject private var hiddenApps = HiddenAppsManager.shared
 
     var body: some View {
         NavigationView {
             VStack {
                 if #available(iOS 15.0, *) {
                     AppListView(apps: filteredApps, showFullMode: showFullMode)
-                        .searchable(text: $searchText)
+                        .searchable(text: $searchText, prompt: Text("SEARCH"))
                 } else {
                     SearchBar(searchText: $searchText)
                     AppListView(apps: filteredApps, showFullMode: showFullMode)
@@ -147,40 +185,46 @@ struct BrowseView: View {
             .navigationViewStyle(.stack)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
-                    Button(action: {
-                        showFullMode.toggle()
-                    }) {
-                        Image(systemName: "info.circle")
+                    Button(action: { showFullMode.toggle() }) {
+                        Image(systemName: showFullMode ? "info.circle.fill" : "info.circle")
+                    }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button(action: { showHiddenApps = true }) {
+                        Image(systemName: "eye.slash")
                     }
                 }
             }
+            .sheet(isPresented: $showHiddenApps) {
+                HiddenAppsView()
+            }
             .onAppear {
-                loadApps()
+                if !repoManager.hasFetchedRepos { repoManager.fetchRepos() }
+                recompute()
             }
-            .onChange(of: repoManager.hasFinishedFetchingRepos) { _ in
-                loadApps()
-            }
+            .onChange(of: repoManager.allApps) { _ in recompute() }
+            .onChange(of: repoManager.hasFinishedFetchingRepos) { _ in recompute() }
+            .onChange(of: repoManager.storeMinimumOS) { _ in recompute() }
+            .onChange(of: repoManager.InstalledApps) { _ in recompute() }
+            .onChange(of: hiddenApps.entries) { _ in recompute() }
+            .onChange(of: hiddenApps.names) { _ in recompute() }
         }
         .navigationViewStyle(.stack)
     }
 
-    // Repolardaki uygulamalari yukler ve kurulu olanlar icin App Store iOS sinirini tazeler.
-    private func loadApps() {
-        let loadedApps = repoManager.ReposData.flatMap { $0.data.apps }
-        apps = loadedApps
-
-        let bundleIDs = loadedApps.compactMap { $0.bundleIdentifier }.filter { repoManager.IsAppInstalled($0) }
-        repoManager.refreshStoreMinimumOS(for: bundleIDs)
+    // Gozat artik yalnizca "Tum Uygulamalar"i gosterir; guncellemeler kendi
+    // alt sekmesindedir. Gizli uygulamalar her iki sekmede de cikarilir.
+    private func recompute() {
+        otherApps = repoManager.allApps.filter {
+            !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier) &&
+            !repoManager.isUpdateAvailable($0)
+        }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     var filteredApps: [Application] {
-        if searchText.isEmpty {
-            return apps
-        } else {
-            return apps.filter { app in
-                app.name.localizedCaseInsensitiveContains(searchText)
-            }
-        }
+        guard !searchText.isEmpty else { return otherApps }
+        return otherApps.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
     }
 }
 
@@ -194,9 +238,14 @@ struct HiddenAppsView: View {
         NavigationView {
             List {
                 if hiddenApps.names.isEmpty {
-                    Text("NO_HIDDEN_APPS")
-                        .font(.caption)
-                        .foregroundColor(.gray)
+                    HStack {
+                        Spacer()
+                        Text("NO_HIDDEN_APPS")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .padding(.vertical, 30)
+                        Spacer()
+                    }
                 } else {
                     Section(footer: Text("HIDDEN_APPS_TOOLTIP")) {
                         ForEach(hiddenApps.names, id: \.self) { name in
@@ -204,18 +253,27 @@ struct HiddenAppsView: View {
                                 hiddenApps.unhide(name: name)
                             }) {
                                 HStack {
+                                    Image(systemName: "eye.slash")
+                                        .foregroundColor(Color("AccentColor"))
                                     Text(name)
+                                        .foregroundColor(.primary)
                                     Spacer()
                                     Text("UNHIDE_APP")
-                                        .font(.caption)
-                                        .foregroundColor(.accentColor)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundColor(Color("AccentColor"))
                                 }
                             }
                         }
                     }
+                    Section {
+                        Button("UNHIDE_ALL") {
+                            hiddenApps.unhideAll()
+                        }
+                        .foregroundColor(Color("AccentColor"))
+                    }
                 }
             }
-            .listStyle(PlainListStyle())
+            .listStyle(InsetGroupedListStyle())
             .navigationTitle("HIDDEN_APPS")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -5,7 +5,7 @@
 
 <h1 align="center">TrollApps</h1>
 <h6 align="center">An App Store alternative for TrollStore.</h6><p align="center">
-  <b>⭐ This fork adds an <i>Updates</i> section, iOS-version-aware updates and a full Turkish translation</b><br>
+  <b>⭐ 2.7: Dedicated <i>Updates</i> tab, bulk source import/export, reliable hiding, performance & modern UI, full Turkish translation</b><br>
   <a href="https://github.com/ptmy53/TrollApps/releases/latest"><b>⬇️ Download the latest build (TrollApps-updates.ipa)</b></a><br>
   <sub>Unofficial personal build · GPL-3.0 · details at the bottom of this page</sub>
 </p>
@@ -80,7 +80,7 @@ Just run **Actions → Build TrollApps IPA (Updates section) → Run workflow**;
 
 ## 📝 Notes
 
-- The version number stays **2.3** (the upstream release this is based on).
+- Based on upstream **2.3** plus the full updates/performance/UI fork (currently **2.7**).
 - The localization keys `UPDATES` / `ALL_APPS` / `NO_UPDATES` are added for **English and Turkish**; other languages fall back to the key text.
 - The iOS compatibility check has three layers: the `minOSVersion` / `maxOSVersion` fields a repo provides, the App Store *Compatibility* value for installed apps, and the `MinimumOSVersion` of the downloaded IPA. An app that declares nothing anywhere **and** is not on the App Store can still appear in the list, but the install-time IPA check will refuse it.
 - The App Store value describes the App Store's *current* release, so it is applied to the whole row even when a source hosts a different build; heavy sources that mirror the App Store are therefore filtered exactly like the App Store page you are comparing with.

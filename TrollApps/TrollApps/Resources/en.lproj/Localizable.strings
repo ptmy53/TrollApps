@@ -12,6 +12,8 @@
 "BROWSE" = "Browse";
 "APPS" = "Apps";
 "SETTINGS" = "Settings";
+"UPDATES_TAB" = "Updates";
+"UPDATES_COUNT %d" = "%d updates available";
 
 // Browse list sections
 "UPDATES" = "Updates";
@@ -41,6 +43,14 @@
 "REPO_URL" = "Repo URL";
 "ADD_REPOS_TOOLTIP" = "Please ensure you input a valid repo URL. It's suggested you copy and paste it here, rather than manually entering it.";
 "ADD_REPO_FROM_CLIPBOARD" = "Add repo from clipboard";
+"IMPORT_SOURCES" = "Import Sources";
+"EXPORT_AS_TEXT" = "Export as Text";
+"BULK_ADD_TOOLTIP" = "Paste multiple repo URLs separated by newlines, commas or spaces. \"repo[...]\" bundles are also supported.";
+"BULK_ADD_CONFIRM_TOOLTIP" = "Each source will be verified and added individually.";
+"CONFIRM_BULK_ADD %d" = "%d sources will be added";
+"SOURCES_READY %d" = "%d sources ready";
+"NO_VALID_SOURCES" = "No valid source URL found";
+"ADDED_REPOS_SUMMARY %d %d" = "%d sources added, %d failed";
 
 // Apps Detailed View
 "WHATS_NEW" = "What's New";
@@ -160,6 +170,7 @@
 "UNHIDE_APP" = "Show again";
 "HIDDEN_APPS" = "Hidden apps";
 "NO_HIDDEN_APPS" = "No hidden apps";
+"UNHIDE_ALL" = "Unhide All";
 "HIDDEN_APPS_TOOLTIP" = "Apps you hid from the lists, for example builds that do not run on this device. Hidden apps stay hidden for good; they come back only when you unhide them from this list.";
 
 "WHATS_NEW" = "What's New";
