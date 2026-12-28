@@ -302,7 +302,7 @@ final class HiddenAppsManager: ObservableObject {
         // Ayni isim / ayni bundle id icin tekrar kayit olusturma.
         if let index = updated.firstIndex(where: {
             (!key.isEmpty && normalizeAppKey($0.name) == key) ||
-            (!idKey.isEmpty && $0.bundleId.map { normalizeAppKey($0) == idKey } ?? false)
+            (!idKey.isEmpty && ($0.bundleId.map { normalizeAppKey($0) == idKey } ?? false))
         }) {
             let existing = updated[index]
             if !idKey.isEmpty && existing.bundleId != id {
@@ -408,7 +408,7 @@ final class HiddenAppsManager: ObservableObject {
 // kurulumda butun repolar "yeni" gibi listelenmez. Olayin zaman damgasi
 // tarama anidir; Yenilikler ekrani bu damgaya gore saat gruplari olusturur
 // (en yeni grup en ustte, onceki gruplar altinda).
-struct NewsEvent: Codable, Identifiable {
+struct NewsEvent: Codable, Identifiable, Equatable {
     let bundleId: String
     let version: String
     let name: String
