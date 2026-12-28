@@ -35,14 +35,10 @@ struct NavView: View {
                 tabView.tabBar.isHidden = !queueManager.canClose
                 tabView.tabBar.isTranslucent = true
                 tabView.tabBar.tintColor = UIColor(named: "AccentColor")
-                if #available(iOS 16.0, *) {
-                    tabView.tabBar.preferredTabBarAppearance = tabBarAppearance()
-                } else {
-                    let appearance = tabBarAppearance()
-                    tabView.tabBar.standardAppearance = appearance
-                    if #available(iOS 15.0, *) {
-                        tabView.tabBar.scrollEdgeAppearance = appearance
-                    }
+                let appearance = tabBarAppearance()
+                tabView.tabBar.standardAppearance = appearance
+                if #available(iOS 15.0, *) {
+                    tabView.tabBar.scrollEdgeAppearance = appearance
                 }
             }
         }
