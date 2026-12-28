@@ -463,9 +463,9 @@ class RepositoryManager: ObservableObject {
             group.enter()
             workQueue.async {
                 concurrency.wait()
-                self.fetchRepo(trimmed) { (result: Repo?) in
+                self.fetchRepo(trimmed) { (result: Result<Repo, Error>) in
                     lock.lock()
-                    if let unwrappedResult = result {
+                    if case .success(let unwrappedResult) = result {
                         results.append(RepoMemory(url: trimmed, data: unwrappedResult))
                     } else {
                         errors.append(BadRepoMemory(url: trimmed))
