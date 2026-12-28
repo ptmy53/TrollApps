@@ -119,12 +119,8 @@ struct UpdatesView: View {
                 HiddenAppsView()
             }
             .onAppear { recompute() }
-            .onChange(of: repoManager.allApps) { _ in recompute() }
-            .onChange(of: repoManager.hasFinishedFetchingRepos) { _ in recompute() }
-            .onChange(of: repoManager.storeMinimumOS) { _ in recompute() }
-            .onChange(of: repoManager.InstalledApps) { _ in recompute() }
+            .onChange(of: repoManager.updateApps) { _ in recompute() }
             .onChange(of: hiddenApps.entries) { _ in recompute() }
-            .onChange(of: hiddenApps.names) { _ in recompute() }
         }
         .navigationViewStyle(.stack)
     }
@@ -134,11 +130,12 @@ struct UpdatesView: View {
         return updateApps.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
     }
 
-    // Guncelleme listesi yalnizca depo/cihaz/gizli durumu degistiginde hesaplanir.
+    // Guncelleme listesi RepoManager'da bir kez hesaplanir; burada yalnizca
+    // gizlenenler cikarilir (O(1) kontrol).
     private func recompute() {
-        updateApps = repoManager.allApps
-            .filter { repoManager.isUpdateAvailable($0) }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        updateApps = repoManager.updateApps.filter {
+            !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier)
+        }
     }
 
     private func refreshNow() {
@@ -203,11 +200,8 @@ struct BrowseView: View {
                 recompute()
             }
             .onChange(of: repoManager.allApps) { _ in recompute() }
-            .onChange(of: repoManager.hasFinishedFetchingRepos) { _ in recompute() }
-            .onChange(of: repoManager.storeMinimumOS) { _ in recompute() }
-            .onChange(of: repoManager.InstalledApps) { _ in recompute() }
+            .onChange(of: repoManager.updateApps) { _ in recompute() }
             .onChange(of: hiddenApps.entries) { _ in recompute() }
-            .onChange(of: hiddenApps.names) { _ in recompute() }
         }
         .navigationViewStyle(.stack)
     }
@@ -215,9 +209,10 @@ struct BrowseView: View {
     // Gozat artik yalnizca "Tum Uygulamalar"i gosterir; guncellemeler kendi
     // alt sekmesindedir. Gizli uygulamalar her iki sekmede de cikarilir.
     private func recompute() {
+        let updateIds = Set(repoManager.updateApps.map { $0.id })
         otherApps = repoManager.allApps.filter {
             !hiddenApps.isHidden($0.name, bundleId: $0.bundleIdentifier) &&
-            !repoManager.isUpdateAvailable($0)
+            !updateIds.contains($0.id)
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }

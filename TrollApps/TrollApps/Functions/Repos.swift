@@ -204,10 +204,32 @@ func compatibleVersionIndex(_ versions: [Version]?, appMinOSVersion: String? = n
 // surum listenin en yenisi seciliyken dikkate alinir. Repo bir sinir bildiriyorsa
 // (ya da uyumlu daha eski bir surume dusulduyse) repo verisi kesindir.
 func shouldCheckStoreCompatibility(for version: Version, in versions: [Version]?, selectedIndex: Int, appMinOSVersion: String?, appMaxOSVersion: String?) -> Bool {
-    guard selectedIndex == 0 else { return false }
+    // App Store uyumluluk kontrolu kapatildi: App Store'un "minimum iOS" degeri
+    // repodaki surum icin gecerli degildi; guncellemeler gorunup hemen
+    // kayboluyordu. Artik yalnizca repo sinirlari ve indirilen IPA'nin
+    // MinimumOSVersion kontrolu kullanilir.
+    return false
+}
 
-    let bounds = resolvedOSBounds(for: version, in: versions, appMinOSVersion: appMinOSVersion, appMaxOSVersion: appMaxOSVersion)
-    return !hasOSBound(bounds.minOSVersion) && !hasOSBound(bounds.maxOSVersion)
+// URL/anahtar tabanli kararli UUID: ayni kaynak ve uygulama her taramada ayni
+// kimligi alir; boylece SwiftUI listeleri bastan cizilmez, donma olmaz.
+func stableUUID(for key: String) -> UUID {
+    var h1: UInt64 = 14695981039346656037
+    var h2: UInt64 = 1099511628211
+    for byte in key.utf8 {
+        h1 = (h1 ^ UInt64(byte)) &* 1099511628211
+        h2 = (h2 &+ UInt64(byte)) &* 14695981039346656037
+        h2 ^= (h2 >> 29)
+    }
+    var bytes = [UInt8](repeating: 0, count: 16)
+    for i in 0..<8 {
+        bytes[i] = UInt8((h1 >> (8 * UInt64(i))) & 0xff)
+        bytes[8 + i] = UInt8((h2 >> (8 * UInt64(i))) & 0xff)
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                       bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
 }
 
 // MARK: - Gizlenen uygulamalar (isim + bundle id)

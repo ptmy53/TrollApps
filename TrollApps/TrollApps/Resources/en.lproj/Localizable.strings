@@ -65,6 +65,12 @@
 
 // Apps View
 "INSTALLED_APPS" = "Installed Apps";
+"TS_APPS" = "TrollStore Apps";
+"APPSTORE_APPS" = "App Store Apps";
+"APP_STORE_UPDATE %@" = "App Store: %@";
+"APP_STORE_UP_TO_DATE" = "App Store: Up to date";
+"NOT_ON_APP_STORE" = "Not on App Store";
+"CHECKING_APP_STORE" = "Checking App Store...";
 "UNINSTALLED_APP %@" = "Uninstalled %@";
 "UNINSTALL_APP" = "Uninstall App";
 

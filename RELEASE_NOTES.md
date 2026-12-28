@@ -1,12 +1,27 @@
-# TrollApps 2.8
+# TrollApps 2.9
 
 ## English
 
-### What's new in 2.8
+### What's new in 2.9
 
+- **Updates no longer disappear.** The App Store "minimum iOS" check was
+  hiding updates after they appeared; it is disabled. Repo version bounds and
+  the downloaded IPA's `MinimumOSVersion` check remain.
+- **All phone apps + App Store version check.** The **Apps** tab now lists
+  every user-installed app (TrollStore and App Store), even those that are not
+  in any repo. For App Store apps the latest App Store version is fetched in
+  the background; newer versions show an "App Store: x.y" badge and an
+  **UPDATE** button that opens the App Store page. Apps not on the App Store
+  are marked as such.
+- **Less freezing between tabs.** Updates list is computed once in
+  RepoManager instead of in every view render; hidden filtering is O(1);
+  repositories and applications got stable IDs so SwiftUI lists no longer
+  rebuild from scratch on each refresh; redundant change observers removed.
+
+### Included from 2.8
 - **Bottom tab bar simplified.** The **What's New** tab was removed and
   **Repos (Sources)** now sits in its place. Order: Updates, Featured, Repos,
-  Browse, Apps. (What's New feed code is kept, just no longer in the tab bar.)
+  Browse, Apps.
 
 ### Included from 2.7
 
@@ -43,12 +58,26 @@
 
 ## Türkçe
 
-### 2.8'de yenilikler
+### 2.9'da yenilikler
 
+- **Güncellemeler artık kaybolmuyor.** Göründükten sonra kaybolmasına neden
+  olan App Store "minimum iOS" kontrolü kapatıldı. Repo sürüm sınırları ve
+  indirilen IPA'nın `MinimumOSVersion` kontrolü duruyor.
+- **Telefondaki tüm uygulamalar + App Store sürüm kontrolü.** **Uygulamalar**
+  sekmesi artık TrollStore ve App Store dahil kullanıcının yüklediği tüm
+  uygulamaları listeliyor; repolarda olmasa bile. App Store uygulamalarının
+  güncel sürümü arka planda sorgulanıyor; daha yeni sürüm varsa "App Store: x.y"
+  rozeti ve App Store sayfasını açan **GÜNCELLE** düğmesi görünüyor. App
+  Store'da olmayanlar böyle işaretleniyor.
+- **Sekmeler arasında daha az donma.** Güncelleme listesi her ekran çiziminde
+  değil RepoManager'da bir kez hesaplanıyor; gizli filtreleme O(1); depolar ve
+  uygulamalar kararlı kimlik aldığı için listeler her yenilemede baştan
+  kurulmuyor; gereksiz değişiklik dinleyicileri kaldırıldı.
+
+### 2.8'den dahil olanlar
 - **Alt sekme çubuğu sadeleştirildi.** **Yenilikler** sekmesi kaldırıldı ve
   yerine **Kaynaklar** konuldu. Sıra: Güncellemeler, Öne Çıkanlar, Kaynaklar,
-  Gözat, Uygulamalar. (Yenilikler akışı kodu duruyor, sadece sekme çubuğunda
-  görünmüyor.)
+  Gözat, Uygulamalar.
 
 ### 2.7'den dahil olanlar
 

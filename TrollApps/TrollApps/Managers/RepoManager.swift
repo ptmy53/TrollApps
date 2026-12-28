@@ -56,18 +56,18 @@ struct Repo: Decodable, Equatable, Hashable {
     }
 }
 struct RepoMemory: Identifiable {
-    let id = UUID()
+    var id: UUID { stableUUID(for: "repo|" + url) }
     var url: String
     var data: Repo
 }
 
 struct BadRepoMemory: Identifiable {
-    let id = UUID()
+    var id: UUID { stableUUID(for: "badrepo|" + url) }
     var url: String
 }
 
 struct ErrorMemory: Identifiable {
-    let id = UUID()
+    var id: UUID { stableUUID(for: "error|" + url) }
     var url: String
     var data: Repo
 }
@@ -94,7 +94,11 @@ struct News: Codable, Hashable {
 }
 
 struct Application: Codable, Identifiable, Hashable {
-    var id = UUID()
+    // Kararli kimlik: ayni uygulama (bundle id + indirme URL'si) her taramada
+    // ayni UUID'yi alir; liste farklari korunur, arayuz yeniden cizilmez.
+    var id: UUID {
+        stableUUID(for: "app|" + (bundleIdentifier ?? "") + "|" + (downloadURL ?? "") + "|" + name)
+    }
     var name: String
     var subtitle: String?
     var bundleIdentifier: String?
@@ -134,9 +138,14 @@ class RepositoryManager: ObservableObject {
     @Published var BadRepos: [BadRepoMemory] = []
     // Tum depolardaki uygulamalar tek kez duzlestirilir; her ekranda flatMap tekrarlanmaz.
     @Published private(set) var allApps: [Application] = []
+    // Guncellemesi olan uygulamalar tek yerde, veri degisince bir kez hesaplanir.
+    @Published private(set) var updateApps: [Application] = []
     // Kurulu uygulamalar arka planda yuklenir; acilis aninda ana is parcacigini bloklamaz.
     @Published var InstalledApps: [BundledApp] = [] {
-        didSet { installedIndex = Dictionary(uniqueKeysWithValues: InstalledApps.map { ($0.id, $0) }) }
+        didSet {
+            installedIndex = Dictionary(uniqueKeysWithValues: InstalledApps.map { ($0.id, $0) })
+            recomputeUpdates()
+        }
     }
     private var installedIndex: [String: BundledApp] = [:]
     
@@ -179,6 +188,15 @@ class RepositoryManager: ObservableObject {
             }
         }
         allApps = flat
+        recomputeUpdates()
+    }
+    
+    // Guncellemesi olan uygulamalari tek seferde hesaplar; ekranlar her cizimde
+    // binlerce uygulama icin yeniden hesaplama yapmaz.
+    private func recomputeUpdates() {
+        updateApps = allApps
+            .filter { isUpdateAvailable($0) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
     
     // Kurulu uygulama listesini arka planda okur ve ana is parcaciginda yayinlar.
@@ -207,9 +225,6 @@ class RepositoryManager: ObservableObject {
             let all = results.flatMap { $0.data.apps }
             NewAppsManager.shared.scan(results)
             HiddenAppsManager.shared.learnBundleIds(from: all)
-            
-            let bundleIDs = all.compactMap { $0.bundleIdentifier }.filter { self.IsAppInstalled($0) }
-            self.refreshStoreMinimumOS(for: bundleIDs)
             
             self.hasFinishedFetchingRepos = true
             self.isFetching = false
@@ -360,10 +375,6 @@ class RepositoryManager: ObservableObject {
             let all = (self.ReposData + freshResults).flatMap { $0.data.apps }
             HiddenAppsManager.shared.learnBundleIds(from: all)
             
-            let bundleIDs = freshResults.flatMap { $0.data.apps }.compactMap { $0.bundleIdentifier }
-                .filter { self.IsAppInstalled($0) }
-            self.refreshStoreMinimumOS(for: bundleIDs)
-            
             completion(freshResults.count, freshErrors.count)
         }
     }
@@ -503,8 +514,7 @@ class RepositoryManager: ObservableObject {
     // Gizlenen uygulamalar burada da elenir; boylece tum ekranlar ayni kurali kullanir.
     func isUpdateAvailable(_ app: Application) -> Bool {
         guard let bundleId = app.bundleIdentifier, !bundleId.isEmpty,
-              IsAppInstalled(bundleId),
-              !HiddenAppsManager.shared.isHidden(app.name, bundleId: bundleId) else { return false }
+              IsAppInstalled(bundleId) else { return false }
         
         let latestVersion: String
         if let versions = app.versions, !versions.isEmpty {

@@ -68,6 +68,12 @@
 
 // Apps View
 "INSTALLED_APPS" = "Yüklü Uygulamalar";
+"TS_APPS" = "TrollStore Uygulamaları";
+"APPSTORE_APPS" = "App Store Uygulamaları";
+"APP_STORE_UPDATE %@" = "App Store: %@";
+"APP_STORE_UP_TO_DATE" = "App Store: Güncel";
+"NOT_ON_APP_STORE" = "App Store'da yok";
+"CHECKING_APP_STORE" = "App Store kontrol ediliyor...";
 "UNINSTALLED_APP %@" = "%@ kaldırıldı";
 "UNINSTALL_APP" = "Uygulamayı Kaldır";
 
