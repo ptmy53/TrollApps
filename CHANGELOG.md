@@ -1,5 +1,18 @@
 # Değişiklik Günlüğü / Changelog
 
+## 2.12
+### 🇹🇷 Türkçe
+- "Appstore Güncellemeler" bölümü uygulamadan tamamen kaldırıldı; Uygulamalar sekmesi App Store uygulamalarını yeniden listeler.
+- Gözat: önce harf sırası, aynı isimde en yüksek sürüm üstte (örn. aichatbot 6.1.3 > 5.4.0); arama da aynı sırayı korur.
+- Mavi-yeşil uygulama ikonu bu sürümde kesin olarak dahil; ikon önbelleği için yeniden kurulum/respring gerekebilir.
+- Modern mavi-yeşil gradyan başlık kartı ve arayüz iyileştirmeleri (React UI becerileri SwiftUI'ya doğrudan uygulanamaz; yerel SwiftUI ile aynı tasarım dili).
+
+### 🇬🇧 English
+- Removed the "Appstore Updates" section completely; Apps tab lists App Store apps again.
+- Browse: alphabetical first, highest version first within the same name (aichatbot 6.1.3 > 5.4.0); search keeps the order.
+- Blue-green app icon included; reinstall/respring may be needed to clear the icon cache.
+- Modern blue-green gradient header and UI polish (React UI skills cannot be applied to SwiftUI; same design language implemented natively).
+
 ## 2.11
 ### 🇹🇷 Türkçe
 - Güncellemeler sekmesinde aynı isimli uygulama tek satır sayılır/gösterilir (en yüksek sürüm).

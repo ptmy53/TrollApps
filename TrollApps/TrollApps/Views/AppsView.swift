@@ -21,20 +21,9 @@ struct AppsView: View {
         filtered(userApps.filter { $0.isTrollStore }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
     }
 
-    // App Store'dan yuklenmis (veya diger) kullanici uygulamalari.
-    // Repoda veya App Store'da daha yeni surumu olanlar burada degil,
-    // Guncellemeler sekmesindeki "Appstore Guncellemeler" bolumunde gosterilir.
+    // App Store'dan yuklenmis (veya diger) tum kullanici uygulamalari.
     private var appStoreApps: [BundledApp] {
-        let repoUpdateIds = Set(repoManager.appStoreUpdateApps.compactMap { $0.bundleIdentifier })
-        // App Store'da daha yeni surumu olan uygulamalar.
-        var storeUpdateIds = Set<String>()
-        for (bundleId, info) in storeChecker.infos {
-            guard !info.version.isEmpty, info.version != "?", let installed = repoManager.InstalledApps.first(where: { $0.id == bundleId }) else { continue }
-            if compareVersions(info.version, installed.version) {
-                storeUpdateIds.insert(bundleId)
-            }
-        }
-        return filtered(userApps.filter { !$0.isTrollStore && !repoUpdateIds.contains($0.id) && !storeUpdateIds.contains($0.id) }
+        return filtered(userApps.filter { !$0.isTrollStore }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
     }
 

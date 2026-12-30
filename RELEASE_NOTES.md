@@ -1,48 +1,50 @@
-# TrollApps 2.11
+# TrollApps 2.12
 
 ## 🇹🇷 Türkçe
 
-### 2.11'de düzeltmeler
+### 2.12'de yenilikler
 
-- **Güncellemelerde aynı isimli uygulama tek satır.** Aynı uygulamanın farklı
-  repolardaki/sürümlerdeki kopyaları artık tek kayıt olarak sayılır ve gösterilir
-  (en yüksek sürüm seçilir). Üstteki sayaç da tekil uygulama sayısını gösterir.
-- **Appstore Güncellemeler bölümü artık dolu.** App Store'dan yüklü bir
-  uygulamanın **App Store sürümü** veya **repodaki sürümü** cihazdaki kurulu
-  sürümden yeniyse Güncellemeler sekmesindeki "Appstore Güncellemeler"
-  bölümünde listelenir; "Uygulamalar" sekmesindeki "App Store Uygulamaları"
-  bölümünden çıkarılır. Repoda yeni sürüm varsa GÜNCELLE düğmesi repodan
-  günceller, yalnızca App Store'da yeni sürüm varsa App Store sayfasını açar.
-- **Eşit sürümlerde GÜNCELLE aktif olmuyor.** Sürüm karşılaştırması düzeltildi
-  (`2.11` = `2.11`, `1.0` = `1.0.0`); App Store sürümü ile kurulu TrollStore
-  sürümü aynıysa GÜNCELLE düğmesi görünmez/pasif kalır.
-- **Uygulama ikonu mavi-yeşil** (turkuaz-mavi gradyan) olarak yenilendi.
-- IPA: `TrollApps-2.11.ipa`, ekran adı "TrollApps 2.11".
+- **"Appstore Güncellemeler" bölümü tamamen kaldırıldı.** Güncellemeler sekmesinde
+  artık yalnızca TrollStore uygulama güncellemeleri yer alır; "Uygulamalar"
+  sekmesindeki "App Store Uygulamaları" bölümü tüm uygulamaları yeniden listeler.
+- **Gözat sıralaması düzeltildi.** Uygulamalar önce **harf sırasına** göre
+  sıralanır; aynı isimli uygulamalarda ise **en yüksek sürüm numarası üstte**
+  olacak şekilde sıralanır (örn. `aichatbot 6.1.3`, `aichatbot 5.4.0`'ın üstünde).
+  Arama sonuçları da aynı sırayı korur.
+- **Mavi-yeşil uygulama ikonu** (33 ikon boyutu yeniden renklendirildi) bu
+  sürümde kesin olarak derlenmiştir. iOS ikon önbelleği nedeniyle ikon bazen
+  hemen değişmeyebilir: TrollApps'i TrollStore'dan kaldırıp yeniden kurun veya
+  cihazı yeniden başlatın / SpringBoard'u yeniden yükleyin.
+- **Modern arayüz.** Güncellemeler başlığı mavi-yeşil gradyan kart, yuvarlak
+  kartlar ve hap düğmelerle yenilendi (React tabanlı UI becerileri SwiftUI
+  projesine doğrudan eklenemez; aynı tasarım dili yerel SwiftUI ile uygulandı).
+- IPA: `TrollApps-2.12.ipa`, ekran adı "TrollApps 2.12".
 
 ### Kurulum
-1. `TrollApps-2.11.ipa` dosyasını indirin.
+1. `TrollApps-2.12.ipa` dosyasını indirin.
 2. TrollStore → **+/Install IPA** ile seçin.
-3. TrollApps'i yeniden başlatın.
+3. İkon değişmezse TrollStore uygulamasını kaldırıp yeniden kurun veya
+   SpringBoard'u yeniden başlatın.
 
 ## 🇬🇧 English
 
-### Fixes in 2.11
+### What's new in 2.12
 
-- **One row per app name in Updates.** Duplicate copies of the same app (across
-  repos/versions) are counted and shown once (highest version kept); the header
-  counter now reflects unique apps.
-- **Appstore Updates section now populated.** An installed App Store app whose
-  **App Store version** or **repo version** is newer than the installed build is
-  listed under "Appstore Updates" in the Updates tab and removed from the
-  "App Store Apps" section in the Apps tab. Repo updates use the UPDATE button
-  (repo install); App Store-only updates open the App Store page.
-- **No UPDATE button for equal versions.** Version comparison fixed
-  (`2.11` = `2.11`, `1.0` = `1.0.0`); when the App Store version equals the
-  installed TrollStore version, UPDATE stays inactive.
-- **App icon recolored** to a blue-green (teal-blue) gradient.
-- IPA: `TrollApps-2.11.ipa`, display name "TrollApps 2.11".
+- **"Appstore Updates" section removed completely.** The Updates tab now only
+  contains TrollStore app updates; the "App Store Apps" section in the Apps tab
+  lists all installed apps again.
+- **Browse sorting fixed.** Apps are ordered alphabetically first, and within
+  the same name by **highest version number first** (e.g. `aichatbot 6.1.3`
+  above `aichatbot 5.4.0`). Search results keep the same order.
+- **Blue-green app icon** (all 33 icon sizes recolored) is definitely included
+  in this build. If iOS shows the old cached icon, reinstall TrollApps from
+  TrollStore or respring/reboot the device.
+- **Modern UI.** Updates header now uses a blue-green gradient card with rounded
+  cards and pill buttons (React UI skills cannot be applied to a native SwiftUI
+  project; the same visual language was implemented natively in SwiftUI).
+- IPA: `TrollApps-2.12.ipa`, display name "TrollApps 2.12".
 
 ### Install
-1. Download `TrollApps-2.11.ipa`.
+1. Download `TrollApps-2.12.ipa`.
 2. Open TrollStore → **+/Install IPA** and pick the file.
-3. Restart TrollApps.
+3. If the icon is still cached, reinstall the app or respring.
