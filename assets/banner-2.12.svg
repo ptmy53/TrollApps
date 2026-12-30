@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00A3A0"/>
+      <stop offset="55%" stop-color="#0E86C9"/>
+      <stop offset="100%" stop-color="#1D6FE0"/>
+    </linearGradient>
+    <linearGradient id="icon" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E6FE0"/>
+      <stop offset="100%" stop-color="#2BE0C8"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#eefafa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="560" rx="32" fill="url(#bg)"/>
+  <circle cx="1150" cy="70" r="170" fill="#ffffff" opacity="0.09"/>
+  <circle cx="90" cy="540" r="200" fill="#ffffff" opacity="0.07"/>
+  <rect x="70" y="150" width="120" height="120" rx="28" fill="url(#icon)"/>
+  <path d="M95 205 L160 180 L185 210 L97 245 Z" fill="#ffffff"/>
+  <path d="M130 140 Q170 165 165 205 L150 198 Q155 170 125 152 Z" fill="#ffffff"/>
+  <text x="220" y="210" font-family="SF Pro Display, Segoe UI, Arial, sans-serif" font-size="86" font-weight="800" fill="#ffffff">TrollApps 2.12</text>
+  <text x="224" y="270" font-family="SF Pro Display, Segoe UI, Arial, sans-serif" font-size="30" font-weight="600" fill="#e8fbff">TrollStore için modern, tam Türkçe uygulama mağazası</text>
+  <text x="224" y="320" font-family="SF Pro Display, Segoe UI, Arial, sans-serif" font-size="22" fill="#d7f4ff">Güncellemeler • Kaynaklar • Uygulamalar • Toplu içe/dışa aktarma</text>
+  <text x="224" y="356" font-family="SF Pro Display, Segoe UI, Arial, sans-serif" font-size="22" fill="#d7f4ff">Encore Lite / iOS 27 uyumu • Mavi-yeşil tema • App Store sürüm kontrolü</text>
+  <g transform="translate(820 90)">
+    <rect x="0" y="0" width="330" height="440" rx="48" fill="#0b2239" opacity="0.35"/>
+    <rect x="14" y="14" width="302" height="412" rx="38" fill="#ffffff"/>
+    <rect x="14" y="14" width="302" height="96" rx="38" fill="#00A3A0"/>
+    <rect x="14" y="70" width="302" height="40" fill="#00A3A0"/>
+    <circle cx="66" cy="62" r="17" fill="#ffffff" opacity="0.25"/>
+    <rect x="98" y="44" width="130" height="14" rx="7" fill="#ffffff"/>
+    <rect x="98" y="66" width="86" height="10" rx="5" fill="#ffffff" opacity="0.85"/>
+    <g fill="#f4f8fb">
+      <rect x="40" y="130" width="250" height="86" rx="18"/>
+      <rect x="40" y="228" width="250" height="86" rx="18"/>
+      <rect x="40" y="326" width="250" height="86" rx="18"/>
+    </g>
+    <g fill="#009E9A">
+      <rect x="56" y="146" width="46" height="46" rx="12"/>
+      <rect x="56" y="244" width="46" height="46" rx="12"/>
+      <rect x="56" y="342" width="46" height="46" rx="12"/>
+    </g>
+    <g fill="#0b2239" opacity="0.8">
+      <rect x="114" y="148" width="92" height="11" rx="5"/>
+      <rect x="114" y="246" width="104" height="11" rx="5"/>
+      <rect x="114" y="344" width="80" height="11" rx="5"/>
+    </g>
+    <g fill="#009E9A" opacity="0.85">
+      <rect x="114" y="168" width="120" height="9" rx="4"/>
+      <rect x="114" y="266" width="108" height="9" rx="4"/>
+      <rect x="114" y="364" width="132" height="9" rx="4"/>
+    </g>
+    <g fill="#0E86C9">
+      <rect x="230" y="162" width="46" height="24" rx="12"/>
+      <rect x="230" y="260" width="46" height="24" rx="12"/>
+      <rect x="230" y="358" width="46" height="24" rx="12"/>
+    </g>
+  </g>
+  <text x="70" y="505" font-family="SF Pro Display, Segoe UI, Arial, sans-serif" font-size="22" opacity="0.9" fill="#ffffff">github.com/ptmy53/TrollApps</text>
+</svg>
