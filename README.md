@@ -29,16 +29,9 @@
 
 ### Ekran Görüntüleri
 <p align="center">
-  <img width="260" src="./assets/screenshot-updates.svg" alt="Güncellemeler">
-  <img width="260" src="./assets/screenshot-browse.svg" alt="Gözat">
-  <img width="260" src="./assets/screenshot-sources.svg" alt="Kaynaklar">
-</p>
-
-<p align="center">
-  <sub>Eski sürümlerden ekran görüntüleri:</sub><br>
-  <img width="180" src="./assets/Screenshot-1.png">
-  <img width="180" src="./assets/Screenshot-2.png">
-  <img width="180" src="./assets/Screenshot-3.png">
+  <img width="260" src="./assets/Screenshot-1.png" alt="Öne Çıkanlar">
+  <img width="260" src="./assets/Screenshot-3.png" alt="Gözat">
+  <img width="260" src="./assets/Screenshot-2.png" alt="Kaynaklar">
 </p>
 
 ### Kurulum
@@ -74,9 +67,9 @@ Tüm sürüm notları: [CHANGELOG.md](./CHANGELOG.md)
 
 ### Screenshots
 <p align="center">
-  <img width="260" src="./assets/screenshot-updates.svg" alt="Updates">
-  <img width="260" src="./assets/screenshot-browse.svg" alt="Browse">
-  <img width="260" src="./assets/screenshot-sources.svg" alt="Sources">
+  <img width="260" src="./assets/Screenshot-1.png" alt="Updates">
+  <img width="260" src="./assets/Screenshot-3.png" alt="Browse">
+  <img width="260" src="./assets/Screenshot-2.png" alt="Sources">
 </p>
 
 ### Install
